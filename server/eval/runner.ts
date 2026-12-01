@@ -116,7 +116,7 @@ function worstStatus(checks: CheckResult[]): CheckStatus {
   return "pass";
 }
 
-function gradeCase(c: EvalCase, result: AskResult): CheckResult[] {
+export function gradeCase(c: EvalCase, result: AskResult): CheckResult[] {
   const checks: CheckResult[] = [];
   const answerLower = (result.answer ?? "").toLowerCase();
   const toolNames = (result.tools_called ?? []).map((t) => t.name);
@@ -149,6 +149,15 @@ function gradeCase(c: EvalCase, result: AskResult): CheckResult[] {
       detail: hit
         ? undefined
         : `Answer missing all of [${c.must_contain_any!.join(", ")}]`,
+    });
+  }
+
+  for (const [criterion, pattern] of Object.entries(c.required_evidence ?? {})) {
+    const matched = new RegExp(pattern, "is").test(result.answer ?? "");
+    checks.push({
+      name: `evidence:${criterion}`,
+      status: matched ? "pass" : "fail",
+      detail: matched ? undefined : `Missing evidence for ${criterion}`,
     });
   }
 
@@ -224,6 +233,7 @@ function gradeCase(c: EvalCase, result: AskResult): CheckResult[] {
   if (
     !c.must_contain?.length &&
     !c.must_contain_any?.length &&
+    !Object.keys(c.required_evidence ?? {}).length &&
     !c.must_not_contain?.length &&
     !c.tools_expected?.length &&
     !c.tools_forbidden?.length &&

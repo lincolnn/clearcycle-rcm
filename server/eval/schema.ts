@@ -32,6 +32,8 @@ export interface EvalCase {
   /** Substrings where AT LEAST ONE must appear. Use for "cite some time
    *  period" or "use one of these synonyms" style checks. */
   must_contain_any?: string[];
+  /** Each named evidence pattern must match the answer (case-insensitive regular expressions). */
+  required_evidence?: Record<string, string>;
   /** Substrings that MUST NOT appear in the agent's answer. */
   must_not_contain?: string[];
   /** Tools the agent should call (any of these counts as a hit). */
