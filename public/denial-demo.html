@@ -106,7 +106,7 @@ Sample Practice Billing Team</textarea>
     <h2 id="suggest-case">Suggest a synthetic case</h2>
     <p>Send an invented case to the ClearCycle team for private review. Leave out patient information.</p>
     <p id="hosted-link"><a href="https://clearcycle.ai/denial-demo#suggest-case">Open the suggestion form on ClearCycle</a></p>
-    <form id="case-form" hidden>
+    <form id="case-form" autocomplete="off" hidden>
       <label for="case-denial">What does the fictional denial say?</label>
       <textarea id="case-denial" name="denial" required maxlength="800" rows="2"></textarea>
       <label for="case-next">What would you do next?</label>
@@ -175,8 +175,21 @@ Sample Practice Billing Team</textarea>
     document.getElementById('hosted-link').hidden = true;
     caseForm.hidden = false;
   }
-  let submissionId;
-  caseForm.addEventListener('input', () => { submissionId = undefined; });
+  const pendingInMemory = new Map();
+  async function pendingKey(fields) {
+    const values = [fields.denial.trim(), fields.nextStep.trim(), fields.reason.trim()];
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(values)));
+    const fingerprint = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+    return 'clearcycle.case-suggestion.v1.' + fingerprint;
+  }
+  function getSubmissionId(key) {
+    let id = pendingInMemory.get(key);
+    try { id ??= sessionStorage.getItem(key); } catch {}
+    id ??= crypto.randomUUID();
+    pendingInMemory.set(key, id);
+    try { sessionStorage.setItem(key, id); } catch {}
+    return id;
+  }
   caseForm.addEventListener('submit', async event => {
     event.preventDefault();
     const button = caseForm.querySelector('button');
@@ -185,10 +198,11 @@ Sample Practice Billing Team</textarea>
     const fields = Object.fromEntries(new FormData(caseForm));
     const inputs = caseForm.querySelectorAll('textarea, input');
     try {
-      submissionId ??= crypto.randomUUID();
       button.disabled = true;
       inputs.forEach(input => { input.readOnly = true; });
       message.textContent = 'Sending suggestion…';
+      const key = await pendingKey(fields);
+      const submissionId = getSubmissionId(key);
       const response = await fetch('/api/case-suggestion', {
         method:'POST', headers:{'Content-Type':'application/json'},
         body:JSON.stringify({ ...fields, id:submissionId }), signal:AbortSignal.timeout(30000)
@@ -196,7 +210,8 @@ Sample Practice Billing Team</textarea>
       const result = await response.json();
       if (!response.ok || !result.received) throw new Error(result.error);
       caseForm.reset();
-      submissionId = undefined;
+      pendingInMemory.delete(key);
+      try { sessionStorage.removeItem(key); } catch {}
       message.textContent = 'Thank you. ClearCycle received your suggestion for review.';
     } catch (err) {
       message.textContent = 'Could not confirm receipt. Check your entries and try again.';
