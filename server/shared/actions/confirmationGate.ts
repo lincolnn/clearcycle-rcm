@@ -1,0 +1,262 @@
+import type { Server as SocketIOServer } from "socket.io";
+import { logEvent } from "./actionLog.ts";
+import { emitAction } from "./bus.ts";
+
+export interface Action {
+  action_id: string;
+  action_type: string;
+  category: string;
+  status: "pending" | "approved" | "rejected" | "expired" | "executing" | "completed" | "failed";
+  risk_level: "low" | "medium" | "high" | "critical";
+  summary: string;
+  triggered_by: string;
+  triggered_at: string;
+  expires_at: string;
+  preview: { type: string; content: string; metadata?: Record<string, unknown> };
+  requires_typed_confirmation: boolean;
+  confirmation_phrase: string | null;
+  /**
+   * Non-empty when the action preview contains content from canon files
+   * marked `founder-only`. Surfaced in the Action Center so the Founder
+   * can redact or override before approving.
+   */
+  confidential_hits?: string[];
+  approved_at: string | null;
+  rejected_at: string | null;
+  executed_at: string | null;
+  execution_result: unknown | null;
+  error: string | null;
+}
+
+const pendingActions = new Map<string, Action>();
+const expiryTimers = new Map<string, ReturnType<typeof setTimeout>>();
+const MAX_CONFIRMATION_ATTEMPTS = 3;
+const confirmationAttempts = new Map<string, number>();
+
+// Resolve/reject callbacks for waiting callers
+const waitingCallers = new Map<
+  string,
+  { resolve: (approved: boolean) => void }
+>();
+
+export function getPendingActions(): Action[] {
+  return Array.from(pendingActions.values());
+}
+
+export function getActionById(id: string): Action | undefined {
+  return pendingActions.get(id);
+}
+
+export function requestConfirmation(
+  action: Action,
+  io: SocketIOServer
+): Promise<boolean> {
+  // Validate action
+  if (!action.action_id || !action.action_type) {
+    throw new Error("Malformed action: missing action_id or action_type");
+  }
+
+  if (pendingActions.has(action.action_id)) throw new Error("Duplicate action id");
+  if (action.requires_typed_confirmation && !action.confirmation_phrase?.trim()) {
+    throw new Error("Confirmation phrase is required");
+  }
+
+  // Set pending state
+  action.status = "pending";
+  action.expires_at = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+
+  pendingActions.set(action.action_id, action);
+  confirmationAttempts.set(action.action_id, 0);
+  logEvent(action.action_id, "created", { type: action.action_type });
+
+  // Emit to all dashboard clients
+  io.emit("action:pending", { action });
+  // Server-side bus: outbound channel notifiers subscribe here.
+  emitAction("pending", { action });
+
+  // Start 5-minute expiry timer
+  const timer = setTimeout(() => {
+    const a = pendingActions.get(action.action_id);
+    if (a && a.status === "pending") {
+      a.status = "expired";
+      logEvent(action.action_id, "expired");
+      io.emit("action:expired", { action_id: action.action_id });
+      emitAction("expired", { action_id: action.action_id });
+      cleanup(action.action_id);
+
+      // Resolve waiting caller as rejected
+      const waiter = waitingCallers.get(action.action_id);
+      if (waiter) {
+        waiter.resolve(false);
+        waitingCallers.delete(action.action_id);
+      }
+    }
+  }, 5 * 60 * 1000);
+  expiryTimers.set(action.action_id, timer);
+
+  return new Promise((resolve) => {
+    waitingCallers.set(action.action_id, { resolve });
+  });
+}
+
+export function approveAction(
+  actionId: string,
+  phrase: string | undefined,
+  io: SocketIOServer
+): { success: boolean; error?: string } {
+  const action = pendingActions.get(actionId);
+  if (!action) return { success: false, error: "Action not found or expired" };
+  if (action.status !== "pending")
+    return { success: false, error: `Action is ${action.status}, not pending` };
+
+  // Typed confirmation check for high/critical
+  if (action.requires_typed_confirmation && action.confirmation_phrase) {
+    if (typeof phrase !== "string" || phrase.toLowerCase() !== action.confirmation_phrase.toLowerCase()) {
+      const attempts = (confirmationAttempts.get(actionId) || 0) + 1;
+      confirmationAttempts.set(actionId, attempts);
+
+      if (attempts >= MAX_CONFIRMATION_ATTEMPTS) {
+        const reason = "Max confirmation attempts exceeded";
+        logEvent(actionId, "auto_rejected", { reason });
+        rejectAction(actionId, reason);
+        io.emit("action:rejected", { action_id: actionId, reason });
+        return { success: false, error: "Max confirmation attempts exceeded. Action rejected." };
+      }
+
+      // Re-emit pending for retry
+      io.emit("action:pending", { action });
+      return {
+        success: false,
+        error: `Incorrect confirmation phrase. ${MAX_CONFIRMATION_ATTEMPTS - attempts} attempts remaining.`,
+      };
+    }
+  }
+
+  action.status = "approved";
+  action.approved_at = new Date().toISOString();
+  logEvent(actionId, "approved");
+  emitAction("approved", { action_id: actionId });
+
+  // All action handlers in this codebase do their work at PROPOSAL
+  // time (handler returns content into the preview). There's no
+  // separate post-approval execution step. So once approved, the
+  // action is effectively complete — we just need to tell the UI.
+  // Emit action:completed so the frontend moves the card from
+  // "pending" → "completed".
+  const completed = {
+    action_id: actionId,
+    result: {
+      action_type: action.action_type,
+      summary: action.summary,
+      status: "completed",
+    },
+  };
+
+  // Critical actions: 10-second delay before completion
+  if (action.risk_level === "critical") {
+    let countdown = 10;
+    io.emit("action:executing_in", { action_id: actionId, secs: countdown });
+
+    const interval = setInterval(() => {
+      countdown--;
+      if (countdown > 0) {
+        io.emit("action:executing_in", { action_id: actionId, secs: countdown });
+      } else {
+        clearInterval(interval);
+        action.status = "executing";
+        io.emit("action:executing", { action_id: actionId });
+        logEvent(actionId, "executing");
+        cleanup(actionId);
+
+        const waiter = waitingCallers.get(actionId);
+        if (waiter) {
+          waiter.resolve(true);
+          waitingCallers.delete(actionId);
+        }
+
+        // Tell the UI the action is done.
+        io.emit("action:completed", completed);
+        logEvent(actionId, "completed");
+      }
+    }, 1000);
+
+    // Store interval for potential cancellation
+    expiryTimers.set(`${actionId}_countdown`, interval);
+    return { success: true };
+  }
+
+  // Non-critical: execute immediately
+  action.status = "executing";
+  io.emit("action:executing", { action_id: actionId });
+  logEvent(actionId, "executing");
+  cleanup(actionId);
+
+  const waiter = waitingCallers.get(actionId);
+  if (waiter) {
+    waiter.resolve(true);
+    waitingCallers.delete(actionId);
+  }
+
+  // Tell the UI the action is done.
+  io.emit("action:completed", completed);
+  logEvent(actionId, "completed");
+
+  return { success: true };
+}
+
+export function rejectAction(
+  actionId: string,
+  reason?: string
+): { success: boolean; error?: string } {
+  const action = pendingActions.get(actionId);
+  if (!action) return { success: false, error: "Action not found or expired" };
+
+  action.status = "rejected";
+  action.rejected_at = new Date().toISOString();
+  logEvent(actionId, "rejected", { reason });
+  emitAction("rejected", { action_id: actionId, reason });
+
+  // Side-effect: if this proposal had already created a Gmail draft
+  // at proposal time, delete it now so a rejected outreach doesn't
+  // linger in the Founder's Drafts folder. Best-effort.
+  const draftId = action.preview?.metadata?.gmail_draft_id;
+  if (typeof draftId === "string" && draftId) {
+    void (async () => {
+      try {
+        const { deleteDraft } = await import("../../shared/gmail/client.ts");
+        await deleteDraft(draftId);
+        logEvent(actionId, "gmail_draft_deleted", { draft_id: draftId });
+      } catch (err) {
+        logEvent(actionId, "gmail_draft_delete_failed", {
+          draft_id: draftId,
+          error: (err as Error).message,
+        });
+      }
+    })();
+  }
+
+  cleanup(actionId);
+
+  const waiter = waitingCallers.get(actionId);
+  if (waiter) {
+    waiter.resolve(false);
+    waitingCallers.delete(actionId);
+  }
+
+  return { success: true };
+}
+
+function cleanup(actionId: string) {
+  const timer = expiryTimers.get(actionId);
+  if (timer) {
+    clearTimeout(timer);
+    expiryTimers.delete(actionId);
+  }
+  const countdown = expiryTimers.get(`${actionId}_countdown`);
+  if (countdown) {
+    clearInterval(countdown);
+    expiryTimers.delete(`${actionId}_countdown`);
+  }
+  confirmationAttempts.delete(actionId);
+  pendingActions.delete(actionId);
+}

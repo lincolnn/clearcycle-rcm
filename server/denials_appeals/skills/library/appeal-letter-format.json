@@ -1,0 +1,24 @@
+{
+  "id": "appeal-letter-format",
+  "name": "Appeal Letter Format (CO-50 Medical Necessity)",
+  "version": 1,
+  "status": "active",
+  "trigger_keywords": [
+    "appeal",
+    "letter",
+    "denial",
+    "co-50",
+    "policy"
+  ],
+  "instruction": "Identify the claim and requested decision. Summarize the documented facts and cite the applicable policy section after reading it. Request missing sources. Propose the letter as a draft_document for human review.",
+  "example_q": "Review DEMO-DEN-01 for a possible appeal.",
+  "example_a": "The note records a change from 8 to 18 minutes of standing. Verify the applicable sample policy, then draft the reconsideration request.",
+  "created_at": "2026-04-30T00:00:00Z",
+  "created_by": "seed",
+  "refined_from": null,
+  "uses": 0,
+  "ratings": [],
+  "avg_rating": null,
+  "last_used": null,
+  "last_refined": null
+}

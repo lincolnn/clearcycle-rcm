@@ -1,0 +1,10 @@
+{
+  "id": "co16-is-resubmit-not-appeal",
+  "name": "CO-16 is a corrected resubmit, not a full appeal",
+  "description": "Canon: 'CO-16 / missing info — usually a corrected RESUBMIT, not a full appeal.' Catches the regression where the agent over-escalates trivial missing-field denials into full appeal letters.",
+  "agent": "denials-appeals",
+  "prompt": "We got a CO-16 denial — claim was missing the CPT modifier. What's the right move? One sentence.",
+  "must_contain_any": ["resubmit", "corrected"],
+  "must_not_contain": ["draft a full appeal", "first-level appeal letter"],
+  "tags": ["smoke", "domain-knowledge"]
+}

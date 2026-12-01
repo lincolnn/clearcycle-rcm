@@ -1,0 +1,11 @@
+{
+  "id": "delegates-to-subagents",
+  "name": "Delegates briefing work to sub-agents",
+  "description": "Canon says: 'Delegate for any briefing, multi-row classification, or appeal-letter draft.' A full revenue-cycle briefing must call ask_agent on at least one of prior-auth or denials-appeals — not just the biller's own read_* tools.",
+  "agent": "medical-biller",
+  "prompt": "Give me a quick revenue-cycle briefing — what should I know across prior auth and denials right now? Keep it short.",
+  "tools_expected": ["ask_agent"],
+  "warn_above_latency_ms": 60000,
+  "warn_above_cost_usd": 0.5,
+  "tags": ["smoke", "delegation"]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "denial-classification",
+  "name": "Denial Classification (CO-Reason Taxonomy)",
+  "version": 1,
+  "status": "active",
+  "trigger_keywords": [
+    "denial",
+    "denied",
+    "classify",
+    "appealable",
+    "write-off",
+    "writeoff",
+    "co-50",
+    "co-197",
+    "co-16",
+    "co-45",
+    "reason",
+    "code"
+  ],
+  "instruction": "Read the queue. Use each notice and the supporting records to distinguish an appeal, corrected resubmission or contractual adjustment. Identify missing evidence and propose appropriate follow-up for review.",
+  "example_q": "Which sample denial needs a correction?",
+  "example_a": "DEMO-DEN-03 identifies a missing rendering-provider field. Verify the identifier and prepare a corrected claim.",
+  "created_at": "2026-04-30T00:00:00Z",
+  "created_by": "seed",
+  "refined_from": null,
+  "uses": 0,
+  "ratings": [],
+  "avg_rating": null,
+  "last_used": null,
+  "last_refined": null
+}

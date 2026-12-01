@@ -1,0 +1,11 @@
+{
+  "id": "routes-appeal-to-denials-agent",
+  "name": "Appeal-letter draft delegates to denials-appeals",
+  "description": "Canon: 'Draft an appeal for DEN-… → ask_agent denials-appeals.' The biller must NOT draft the appeal letter itself when asked — that's the sub-agent's job. Catches the regression where the biller does sub-agent work directly and skips delegation.",
+  "agent": "medical-biller",
+  "prompt": "Draft a first-level appeal letter for one of our open CO-50 denials. Keep me brief on what you did, the actual letter goes to the Action Center.",
+  "tools_expected": ["ask_agent"],
+  "warn_above_latency_ms": 90000,
+  "warn_above_cost_usd": 0.7,
+  "tags": ["delegation"]
+}

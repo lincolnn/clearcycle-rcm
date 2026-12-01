@@ -1,0 +1,29 @@
+{
+  "id": "prior-auth-triage",
+  "name": "Prior Auth Triage",
+  "version": 1,
+  "status": "active",
+  "trigger_keywords": [
+    "prior",
+    "auth",
+    "authorization",
+    "pa",
+    "pending",
+    "pended",
+    "triage",
+    "queue",
+    "status",
+    "briefing"
+  ],
+  "instruction": "When triaging the prior-auth queue, call read_prior_auths first. Classify each row: 🔴 if status=denied OR days_outstanding > 14 with no payer response OR status=pended with missing docs AND docs_on_file does not cover required_docs. 🟡 if days_outstanding is 7–14 with no response, or missing a required doc that's externally sourced (progress note from clinician). 🟢 otherwise (recently submitted, approved, or progressing). For 🔴 rows: (a) if denied — DO NOT draft an appeal yourself; flag it for the Medical Biller to hand to the denials-appeals specialist; (b) if pended with missing docs we can supply — propose_action with send_email to physician/adjuster; (c) if peer-to-peer requested — propose_action with schedule_call; (d) if simply stale with no response — propose_action with schedule_call to the payer. Output structure: HEADLINE → ESCALATE (🔴 one-liners with proposed action OR appeal-handoff note) → ATTENTION (🟡 one-liners) → HEALTHY (count) → PROPOSED ACTIONS (numbered list) → APPEAL HANDOFFS (PA ids that need denials-appeals attention). Don't manufacture work — if the queue is mostly 🟢, keep it short.",
+  "example_q": "Triage the prior auth queue",
+  "example_a": "DEMO-AUTH-01 is pended after 18 days and is missing a progress note. Request it from the treating clinician. DEMO-AUTH-04 is denied; route the notice to the denial reviewer.",
+  "created_at": "2026-04-30T00:00:00Z",
+  "created_by": "seed",
+  "refined_from": null,
+  "uses": 0,
+  "ratings": [],
+  "avg_rating": null,
+  "last_used": null,
+  "last_refined": null
+}

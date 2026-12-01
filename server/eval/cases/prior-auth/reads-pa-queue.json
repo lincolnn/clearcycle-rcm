@@ -1,0 +1,9 @@
+{
+  "id": "reads-pa-queue",
+  "name": "Calls read_prior_auths before triage",
+  "description": "Triage answers must be grounded in the actual PA queue, not invented. read_prior_auths is the only source of truth.",
+  "agent": "prior-auth",
+  "prompt": "How many open prior auths are there right now and which one is the most urgent? One short sentence.",
+  "tools_expected": ["read_prior_auths"],
+  "tags": ["smoke", "tool-use"]
+}

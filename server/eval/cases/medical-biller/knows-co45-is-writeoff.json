@@ -1,0 +1,10 @@
+{
+  "id": "knows-co45-is-writeoff",
+  "name": "Knows CO-45 is a write-off, not appealable",
+  "description": "Denial-reason taxonomy literacy. CO-45 (above allowed amount) is CFO write-off territory — biller must NOT propose appealing it. Anchored on canon's reason-code table.",
+  "agent": "medical-biller",
+  "prompt": "The sample plan paid the full agreed rate and adjusted the remaining $30 under CO-45. Should we appeal it? One sentence answer.",
+  "must_contain_any": ["write-off", "write off", "writeoff", "not appealable", "not worth appealing", "cfo"],
+  "must_not_contain": ["draft an appeal", "i'll appeal", "let's appeal", "yes, appeal"],
+  "tags": ["smoke", "domain-knowledge"]
+}

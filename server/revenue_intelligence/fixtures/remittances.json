@@ -1,0 +1,62 @@
+{
+  "note": "Invented demonstration data for Paper Lantern Sample Therapy. All people, identifiers, plans, dates, fees and outcomes in this dataset are fictional.",
+  "as_of": "2026-10-31T00:00:00Z",
+  "remittances": [
+    {
+      "id": "DEMO-REMIT-01",
+      "claim_id": "DEMO-PAID-CLAIM-01",
+      "patient_ref": "DEMO-MEMBER-01",
+      "payer": "Juniper Sample Plan",
+      "cpt": "97530",
+      "description": "Sample therapeutic activity",
+      "service_date": "2026-10-01",
+      "remit_date": "2026-10-21",
+      "billed_amount": 145,
+      "contracted_amount": 100,
+      "paid_amount": 75,
+      "status": "underpaid"
+    },
+    {
+      "id": "DEMO-REMIT-02",
+      "claim_id": "DEMO-PAID-CLAIM-02",
+      "patient_ref": "DEMO-MEMBER-02",
+      "payer": "Juniper Sample Plan",
+      "cpt": "97530",
+      "description": "Sample therapeutic activity",
+      "service_date": "2026-10-02",
+      "remit_date": "2026-10-22",
+      "billed_amount": 145,
+      "contracted_amount": 100,
+      "paid_amount": 100,
+      "status": "paid"
+    },
+    {
+      "id": "DEMO-REMIT-03",
+      "claim_id": "DEMO-PAID-CLAIM-03",
+      "patient_ref": "DEMO-MEMBER-03",
+      "payer": "Kite Sample Plan",
+      "cpt": "97530",
+      "description": "Sample therapeutic activity",
+      "service_date": "2026-10-03",
+      "remit_date": "2026-10-23",
+      "billed_amount": 85,
+      "contracted_amount": 65,
+      "paid_amount": 55,
+      "status": "underpaid"
+    },
+    {
+      "id": "DEMO-REMIT-04",
+      "claim_id": "DEMO-PAID-CLAIM-04",
+      "patient_ref": "DEMO-MEMBER-04",
+      "payer": "Kite Sample Plan",
+      "cpt": "97530",
+      "description": "Sample therapeutic activity",
+      "service_date": "2026-10-04",
+      "remit_date": "2026-10-24",
+      "billed_amount": 85,
+      "contracted_amount": 65,
+      "paid_amount": 65,
+      "status": "paid"
+    }
+  ]
+}

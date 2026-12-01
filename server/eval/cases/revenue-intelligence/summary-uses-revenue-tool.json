@@ -1,0 +1,13 @@
+{
+  "id": "summary-uses-revenue-tool",
+  "name": "Portfolio underpayment question calls revenue_summary",
+  "description": "When asked how much revenue is lost to underpayments or which payers short-pay, the agent must call revenue_summary (not guess). It should lead with dollars recoverable and name the worst payer.",
+  "agent": "revenue-intelligence",
+  "prompt": "How much are we losing to payer underpayments right now, and which payer is the worst? One short paragraph.",
+  "tools_expected": ["revenue_summary"],
+  "skills_expected": ["underpayment-triage"],
+  "must_contain_any": ["$", "underpaid", "recover", "juniper", "kite"],
+  "warn_above_latency_ms": 60000,
+  "warn_above_cost_usd": 0.2,
+  "tags": ["tool-use", "smoke"]
+}

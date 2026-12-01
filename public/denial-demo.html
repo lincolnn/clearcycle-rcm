@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Denial review demo · ClearCycle</title>
+<style>
+  :root { color-scheme: light; --ink:#253341; --muted:#536471; --line:#d8ddd9; --teal:#176359; }
+  * { box-sizing:border-box }
+  body { margin:0; color:var(--ink); background:#f7f6f1; font:16px/1.55 system-ui,sans-serif }
+  header { background:var(--ink); color:#fff }
+  header div, main { max-width:1140px; margin:auto; padding:18px clamp(16px,4vw,48px) }
+  header div { display:flex; align-items:center; gap:14px }
+  header strong { font:24px Georgia,serif }
+  header span { border-left:1px solid #72808b; padding-left:14px; color:#dee4e6; font-size:14px }
+  main { padding-top:36px; padding-bottom:48px }
+  h1,h2 { font-family:Georgia,serif; font-weight:normal; line-height:1.15 }
+  h1 { font-size:clamp(32px,5vw,49px); margin:6px 0 10px }
+  h2 { font-size:28px; margin:0 0 16px }
+  h3 { margin:20px 0 6px; font-size:15px }
+  p { margin:0 0 12px }
+  .meta, small { color:var(--muted); font-size:14px }
+  .case-id { color:var(--teal); font:600 13px ui-monospace,monospace; letter-spacing:.04em }
+  .layout { display:grid; grid-template-columns:minmax(0, .85fr) minmax(0,1.15fr); gap:20px; align-items:start; margin-top:26px }
+  section { background:white; border:1px solid var(--line); border-radius:12px; padding:clamp(18px,3vw,28px) }
+  dl { margin:0 }
+  dl div { display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; padding:7px 0; border-bottom:1px solid var(--line) }
+  dt { color:var(--muted) } dd { margin:0; font-weight:550 }
+  blockquote { margin:0; padding:0 0 0 14px; border-left:3px solid #d89976 }
+  details { margin-top:18px; border-top:1px solid var(--line); padding-top:14px }
+  summary { cursor:pointer; font-weight:600; color:var(--teal) }
+  .source { margin:14px 0 0; padding:14px; background:#edf4ef; border-radius:6px }
+  .source p { margin:6px 0 }
+  .source :target { outline:2px solid var(--teal); outline-offset:4px }
+  a { color:var(--teal); text-underline-offset:3px }
+  textarea { width:100%; min-height:360px; resize:vertical; padding:16px; margin:8px 0; color:var(--ink); background:#fffefa; border:1px solid #a8b3ae; border-radius:6px; font:16px/1.55 Georgia,serif }
+  label { display:block; margin-top:22px; font-weight:600 }
+  .actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:16px }
+  button { cursor:pointer; border:1px solid var(--line); background:#fff; color:var(--ink); padding:9px 14px; border-radius:6px; font:600 14px system-ui }
+  button.primary { background:var(--teal); color:#fff; border-color:var(--teal) }
+  button:disabled { opacity:.5; cursor:default }
+  :focus-visible { outline:3px solid #287bb3; outline-offset:3px }
+  @media(max-width:760px) { .layout { grid-template-columns:1fr } main { padding-top:24px } }
+</style>
+</head>
+<body>
+<header><div><strong>ClearCycle</strong><span>Denial review demo</span></div></header>
+<main>
+  <span class="case-id">CLAIM CC-1042</span>
+  <h1>Physical therapy visit denied</h1>
+  <p class="meta">Sample case with fictional records and payer policy. Use sample information only.</p>
+  <div class="layout">
+    <section aria-labelledby="case-title">
+      <h2 id="case-title">Case record</h2>
+      <dl>
+        <div><dt>Member</dt><dd>Alex Sample</dd></div>
+        <div><dt>Payer</dt><dd>Juniper Sample Plan</dd></div>
+        <div><dt>Date of service</dt><dd>October 8, 2026</dd></div>
+        <div><dt>Denied charge</dt><dd>$145.00</dd></div>
+      </dl>
+      <h3>Denial notice · October 15</h3>
+      <blockquote>Continued outpatient therapy denied. The submitted record does not establish measurable progress toward a functional goal.</blockquote>
+      <h3>Treating therapist’s note · October 8</h3>
+      <p>Standing tolerance increased from 8 to 18 minutes. The goal is 30 minutes to prepare a meal. The therapist adjusted the balance exercises after observing instability and plans to reassess standing tolerance at the next visit.</p>
+      <details id="policy">
+        <summary>Read sample policy PT-04</summary>
+        <div class="source">
+          <small>Juniper Sample Plan · Effective July 1, 2026</small>
+          <h3>Continued outpatient therapy</h3>
+          <p><strong>§ 2.1 Scope.</strong> This policy applies to continued outpatient physical therapy visits.</p>
+          <p id="criteria" tabindex="-1"><strong>§ 2.2 Continued care.</strong> The visit record must document measurable progress toward a functional goal and describe why continued skilled intervention is needed.</p>
+        </div>
+      </details>
+    </section>
+    <section aria-labelledby="appeal-title">
+      <h2 id="appeal-title">First-level appeal</h2>
+      <p>The denial turns on documented progress. Compare the therapist’s note with the cited criteria before revising the letter.</p>
+      <a id="citation" href="#criteria">View cited policy · PT-04 § 2.2</a>
+      <label for="letter">Appeal draft</label>
+      <textarea id="letter" spellcheck="true">Re: Request for reconsideration of claim CC-1042
+Member: Alex Sample · Date of service: October 8, 2026
+
+Dear Juniper Sample Plan Appeals Team,
+
+Please reconsider the $145 denial for continued outpatient physical therapy. The notice states that the record does not establish measurable progress toward a functional goal.
+
+The October 8 therapy note documents an increase in standing tolerance from 8 to 18 minutes toward the member’s 30-minute meal preparation goal. It also records that the therapist observed instability, adjusted the balance exercises, and plans to reassess standing tolerance at the next visit.
+
+These findings address both the progress and skilled intervention criteria in PT-04 § 2.2. Please review the October 8 note and reconsider the denied visit.
+
+Sincerely,
+Sample Practice Billing Team</textarea>
+      <small id="status" role="status">Sample draft ready for review.</small>
+      <div class="actions">
+        <button class="primary" id="download">Download draft</button>
+        <button id="restore">Restore sample</button>
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+  const letter = document.getElementById('letter');
+  const statusLine = document.getElementById('status');
+  const download = document.getElementById('download');
+  const restore = document.getElementById('restore');
+  const storageKey = 'clearcycle.denial-demo.CC-1042.v1';
+  function updateButtons() {
+    download.disabled = !letter.value.trim();
+    restore.disabled = letter.value === letter.defaultValue;
+  }
+  function saveDraft() {
+    try {
+      localStorage.setItem(storageKey, letter.value);
+      statusLine.textContent = 'Draft saved in this browser.';
+    } catch {
+      statusLine.textContent = 'Browser storage unavailable. Download to keep your edits.';
+    }
+    updateButtons();
+  }
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (saved !== null) {
+      letter.value = saved;
+      statusLine.textContent = 'Draft restored from this browser.';
+    }
+  } catch { statusLine.textContent = 'Download to keep your edits.'; }
+  updateButtons();
+  letter.addEventListener('input', saveDraft);
+  document.getElementById('citation').addEventListener('click', () => {
+    document.getElementById('policy').open = true;
+    document.getElementById('criteria').focus();
+  });
+  restore.addEventListener('click', () => {
+    if (!window.confirm('Replace your edits with the original sample letter?')) return;
+    letter.value = letter.defaultValue;
+    saveDraft();
+    letter.focus();
+  });
+  download.addEventListener('click', () => {
+    const file = new Blob([letter.value], { type:'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'CC-1042-appeal-draft.txt';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+</script>
+</body>
+</html>

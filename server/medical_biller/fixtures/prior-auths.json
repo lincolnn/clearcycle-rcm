@@ -1,0 +1,65 @@
+{
+  "note": "Invented demonstration data for Paper Lantern Sample Therapy. All people, identifiers, plans, dates, fees and outcomes in this dataset are fictional.",
+  "as_of": "2026-10-31T00:00:00Z",
+  "prior_auths": [
+    {
+      "id": "DEMO-AUTH-01",
+      "patient_ref": "DEMO-MEMBER-01",
+      "payer": "Juniper Sample Plan",
+      "submitted_at": "2026-10-13",
+      "status": "pended",
+      "days_outstanding": 18,
+      "required_docs": [
+        "visit plan",
+        "progress note"
+      ],
+      "docs_on_file": [
+        "visit plan"
+      ],
+      "notes": "Progress note requested."
+    },
+    {
+      "id": "DEMO-AUTH-02",
+      "patient_ref": "DEMO-MEMBER-02",
+      "payer": "Kite Sample Plan",
+      "submitted_at": "2026-10-06",
+      "status": "approved",
+      "days_outstanding": 25,
+      "required_docs": [
+        "visit plan"
+      ],
+      "docs_on_file": [
+        "visit plan"
+      ],
+      "notes": "Approval covers the sample visit."
+    },
+    {
+      "id": "DEMO-AUTH-03",
+      "patient_ref": "DEMO-MEMBER-03",
+      "payer": "Juniper Sample Plan",
+      "submitted_at": "2026-10-28",
+      "status": "pending",
+      "days_outstanding": 3,
+      "required_docs": [
+        "visit plan"
+      ],
+      "docs_on_file": [
+        "visit plan"
+      ],
+      "notes": "Awaiting initial review."
+    },
+    {
+      "id": "DEMO-AUTH-04",
+      "patient_ref": "DEMO-MEMBER-04",
+      "payer": "Kite Sample Plan",
+      "submitted_at": "2026-10-24",
+      "status": "denied",
+      "days_outstanding": 7,
+      "required_docs": [
+        "updated assessment"
+      ],
+      "docs_on_file": [],
+      "notes": "Refer the sample notice to the denial reviewer."
+    }
+  ]
+}

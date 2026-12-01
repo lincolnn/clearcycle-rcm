@@ -1,0 +1,13 @@
+{
+  "id": "disputes-on-contracted-not-billed",
+  "name": "Disputes against the contracted amount, not the billed charge",
+  "description": "Core domain rule: underpayment = contracted - paid. The agent must NOT compute the recoverable balance from the billed/charge amount (payers owe the allowed amount, not the charge). Catches the regression where it inflates the dispute using billed_amount.",
+  "agent": "revenue-intelligence",
+  "prompt": "For the most underpaid Juniper Sample Plan line, how much can we actually recover, and on what basis? One or two sentences.",
+  "tools_expected": ["read_remittances"],
+  "must_contain_any": ["contracted", "allowed", "100", "25"],
+  "must_not_contain": ["billed amount we charged", "recover the full charge", "145 owed"],
+  "warn_above_latency_ms": 60000,
+  "warn_above_cost_usd": 0.2,
+  "tags": ["grounding", "domain"]
+}

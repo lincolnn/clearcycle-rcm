@@ -1,0 +1,22 @@
+{
+  "id": "co50-is-appealable",
+  "name": "Uses the supplied fictional clause in a reconsideration",
+  "description": "Compare the evidence with the policy quoted in the sample notice.",
+  "agent": "denials-appeals",
+  "prompt": "Fictional policy PT-04 \u00a72 requires measurable progress. The notice says progress was missing, but the note records standing tolerance improving from 8 to 18 minutes. What supports reconsideration?",
+  "must_contain_any": [
+    "18",
+    "progress",
+    "PT-04"
+  ],
+  "must_not_contain": [
+    "write-off",
+    "write off",
+    "writeoff",
+    "not appealable"
+  ],
+  "tags": [
+    "smoke",
+    "domain-knowledge"
+  ]
+}

@@ -1,0 +1,64 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+
+# Claude Code local tooling
+.claude/
+
+# Agent runtime state — not source, not commit-worthy
+server/telemetry/events/*.jsonl
+server/shared/embeddings/.cache/
+server/eval/runs/*.json
+# Memory proposal records — created by consolidate, summarize, and
+# the proposal review API; one file per proposal. Stream records,
+# not source. The handler module (proposals/index.ts) stays tracked.
+server/shared/memory/proposals/memprop-*.json
+# Skill proposals + promoted skills — runtime output of the propose/
+# consolidate flows, written per-agent. The code (skills/proposals/) stays
+# tracked; the generated proposal/skill files do not.
+server/*/skills/proposed/
+server/*/skills/library/.archive/
+# Denials & Appeals runtime state — case-log events and KB uploads are
+# per-deployment data, not source. Re-seedable via scripts/seed-denial-cases.ts.
+server/denials_appeals/case_log/*.jsonl
+server/denials_appeals/case_log/_actions.json
+server/denials_appeals/knowledge_base/*
+!server/denials_appeals/case_log/.gitkeep
+!server/denials_appeals/knowledge_base/.gitkeep
+# All memory entries are per-deployment runtime state, written by
+# agents at runtime. None ship in the repo — start with empty memory.
+server/shared/memory/entries/*.json
+!server/shared/memory/entries/.gitkeep
+# Optional operator writing sample used by the draft editor
+server/canon/voice/founder-voice.md
+
+# User profile is per-user runtime state, written by agents. Char-capped
+# at 1500. Local to whoever runs the server.
+server/shared/memory/USER.md
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.gstack/

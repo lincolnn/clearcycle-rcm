@@ -1,0 +1,133 @@
+@import "tailwindcss";
+
+/* ──────────────────────────────────────────────────────────────
+   Cindra "Warm Agentic" design system
+   ────────────────────────────────────────────────────────────── */
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital,wght@0,400;1,400&display=swap");
+
+@theme {
+  /* Surfaces */
+  --color-cream-50: #faf6ef;
+  --color-cream-100: #f3ebdd;
+  --color-cream-200: #ede3d0;
+
+  /* Ink (text + dark panels) */
+  --color-ink: #26303f;
+  --color-ink-2: #566274;
+  --color-ink-3: #8a95a3;
+  --color-line: rgba(38, 48, 63, 0.1);
+  --color-line-soft: rgba(38, 48, 63, 0.06);
+
+  /* Petal palette */
+  --color-blue-soft: #8bb0d6;
+  --color-blue-deep: #4a6b96;
+  --color-coral-soft: #e8a48a;
+  --color-coral-deep: #d17a5c;
+  --color-yellow-warm: #f4c77b;
+  --color-sage: #b8c9b2;
+
+  /* Re-map existing tailwind names used across the app so a
+     full refactor is unnecessary. navy-900 → the Cindra ink,
+     accent → coral-deep for primary highlights. */
+  --color-navy-900: #26303f;
+  --color-navy-800: #303c4e;
+  --color-navy-700: rgba(255, 255, 255, 0.08);
+  --color-navy-600: rgba(255, 255, 255, 0.05);
+  --color-accent: #d17a5c;
+  --color-accent-light: #e8a48a;
+  --color-accent-bg: rgba(209, 122, 92, 0.14);
+
+  /* Fonts */
+  --font-sans:
+    "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Instrument Serif", Georgia, serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: #faf6ef;
+  color: #26303f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Helpful utility classes */
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+/* Petal dot — colored dot with a halo ring (the Cindra motif) */
+.petal-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.petal-dot--halo {
+  box-shadow: 0 0 0 4px currentColor;
+  opacity: 1;
+}
+
+/* Eyebrow label (section over-line) */
+.eyebrow {
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-coral-deep);
+  font-weight: 500;
+}
+
+/* Soft card shadow (matches the Cindra hero dashboard) */
+.shadow-cindra {
+  box-shadow:
+    0 40px 80px -30px rgba(38, 48, 63, 0.2),
+    0 8px 20px -8px rgba(38, 48, 63, 0.06);
+}
+.shadow-cindra-sm {
+  box-shadow: 0 4px 12px -4px rgba(38, 48, 63, 0.1);
+}
+
+/* Subtle pulse animation used on live status dots */
+@keyframes cindra-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+.animate-cindra-pulse {
+  animation: cindra-pulse 1.6s ease-in-out infinite;
+}
+
+/* Warm cream scrollbar (optional polish) */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(38, 48, 63, 0.14);
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(38, 48, 63, 0.24);
+  background-clip: content-box;
+}

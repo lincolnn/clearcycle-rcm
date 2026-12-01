@@ -1,0 +1,62 @@
+{
+  "note": "Invented demonstration data for Paper Lantern Sample Therapy. All people, identifiers, plans, dates, fees and outcomes in this dataset are fictional.",
+  "as_of": "2026-10-31T00:00:00Z",
+  "denials": [
+    {
+      "id": "DEMO-DEN-01",
+      "claim_id": "DEMO-CLAIM-01",
+      "patient_ref": "DEMO-MEMBER-01",
+      "payer": "Juniper Sample Plan",
+      "denied_at": "2026-10-15",
+      "amount_usd": 145,
+      "reason_code": "CO-50",
+      "reason_text": "Continued visit denied for missing evidence of progress.",
+      "clinical_summary": "The fictional visit note records standing tolerance increasing from 8 to 18 minutes toward a 30-minute meal preparation goal.",
+      "appealable": true,
+      "appeal_deadline": "2026-11-15",
+      "notes": "Compare the note to the supplied sample policy before drafting."
+    },
+    {
+      "id": "DEMO-DEN-02",
+      "claim_id": "DEMO-CLAIM-02",
+      "patient_ref": "DEMO-MEMBER-02",
+      "payer": "Kite Sample Plan",
+      "denied_at": "2026-10-16",
+      "amount_usd": 85,
+      "reason_code": "CO-197",
+      "reason_text": "The plan could not match the submitted authorization.",
+      "clinical_summary": "The case file includes DEMO-AUTH-02 for the service date.",
+      "appealable": true,
+      "appeal_deadline": "2026-11-16",
+      "notes": "Review the approval and the fictional notice for the correction route."
+    },
+    {
+      "id": "DEMO-DEN-03",
+      "claim_id": "DEMO-CLAIM-03",
+      "patient_ref": "DEMO-MEMBER-03",
+      "payer": "Juniper Sample Plan",
+      "denied_at": "2026-10-17",
+      "amount_usd": 70,
+      "reason_code": "CO-16",
+      "reason_text": "Rendering provider identifier omitted.",
+      "clinical_summary": "The practice record contains the field omitted from the submission.",
+      "appealable": false,
+      "appeal_deadline": "2026-11-17",
+      "notes": "Correct the field and resubmit."
+    },
+    {
+      "id": "DEMO-DEN-04",
+      "claim_id": "DEMO-CLAIM-04",
+      "patient_ref": "DEMO-MEMBER-04",
+      "payer": "Kite Sample Plan",
+      "denied_at": "2026-10-18",
+      "amount_usd": 30,
+      "reason_code": "CO-45",
+      "reason_text": "Adjustment above the allowed fee.",
+      "clinical_summary": "The fictional agreement lists a lower allowed fee.",
+      "appealable": false,
+      "appeal_deadline": "2026-11-18",
+      "notes": "Verify the adjustment against the example agreement."
+    }
+  ]
+}
