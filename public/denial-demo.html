@@ -37,6 +37,9 @@
   label { display:block; margin-top:22px; font-weight:600 }
   .actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:16px }
   footer { margin-top:24px; padding-top:16px; border-top:1px solid var(--line) }
+  form textarea { min-height:5rem; font:inherit }
+  #case-form { max-width:660px; margin-bottom:24px }
+  .trap { position:absolute; left:-10000px }
   footer nav { display:flex; gap:8px 24px; flex-wrap:wrap }
   button { cursor:pointer; border:1px solid var(--line); background:#fff; color:var(--ink); padding:9px 14px; border-radius:6px; font:600 14px system-ui }
   button.primary { background:var(--teal); color:#fff; border-color:var(--teal) }
@@ -100,9 +103,22 @@ Sample Practice Billing Team</textarea>
     </section>
   </div>
   <footer>
-    <p>Have a case to suggest? GitHub issues are public. Use fictional details only.</p>
+    <h2 id="suggest-case">Suggest a synthetic case</h2>
+    <p>Send an invented case to the ClearCycle team for private review. Leave out patient information.</p>
+    <p id="hosted-link"><a href="https://clearcycle.ai/denial-demo#suggest-case">Open the suggestion form on ClearCycle</a></p>
+    <form id="case-form" hidden>
+      <label for="case-denial">What does the fictional denial say?</label>
+      <textarea id="case-denial" name="denial" required maxlength="800" rows="2"></textarea>
+      <label for="case-next">What would you do next?</label>
+      <textarea id="case-next" name="nextStep" required maxlength="800" rows="2"></textarea>
+      <label for="case-reason">Which detail supports that decision?</label>
+      <textarea id="case-reason" name="reason" required maxlength="800" rows="2"></textarea>
+      <div class="trap" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+      <button type="submit" class="primary">Send suggestion</button>
+      <p role="status" id="case-status"></p>
+    </form>
     <nav aria-label="Contribute on GitHub">
-      <a href="https://github.com/lincolnn/clearcycle-rcm/issues/new?title=Synthetic+case%3A+&amp;body=Use+an+invented+example.+Leave+out+patient+records+and+identifying+details.%0A%0AWhat+does+the+fictional+denial+say%3F%0A%0AWhat+would+you+do+next%3F%0A%0AWhich+detail+supports+that+decision%3F%0A">Suggest a synthetic case</a>
+      <a href="https://github.com/lincolnn/clearcycle-rcm/issues/new?title=Synthetic+case%3A+&amp;body=Use+an+invented+example.+Leave+out+patient+records+and+identifying+details.%0A%0AWhat+does+the+fictional+denial+say%3F%0A%0AWhat+would+you+do+next%3F%0A%0AWhich+detail+supports+that+decision%3F%0A">Suggest a case publicly on GitHub</a>
       <a href="https://github.com/lincolnn/clearcycle-rcm">View the ClearCycle repository</a>
     </nav>
   </footer>
@@ -153,6 +169,41 @@ Sample Practice Billing Team</textarea>
     link.download = 'CC-1042-appeal-draft.txt';
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  const caseForm = document.getElementById('case-form');
+  if (['https://clearcycle.ai', 'https://www.clearcycle.ai'].includes(location.origin)) {
+    document.getElementById('hosted-link').hidden = true;
+    caseForm.hidden = false;
+  }
+  let submissionId;
+  caseForm.addEventListener('input', () => { submissionId = undefined; });
+  caseForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = caseForm.querySelector('button');
+    if (button.disabled) return;
+    const message = document.getElementById('case-status');
+    const fields = Object.fromEntries(new FormData(caseForm));
+    const inputs = caseForm.querySelectorAll('textarea, input');
+    try {
+      submissionId ??= crypto.randomUUID();
+      button.disabled = true;
+      inputs.forEach(input => { input.readOnly = true; });
+      message.textContent = 'Sending suggestion…';
+      const response = await fetch('/api/case-suggestion', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({ ...fields, id:submissionId }), signal:AbortSignal.timeout(30000)
+      });
+      const result = await response.json();
+      if (!response.ok || !result.received) throw new Error(result.error);
+      caseForm.reset();
+      submissionId = undefined;
+      message.textContent = 'Thank you. ClearCycle received your suggestion for review.';
+    } catch (err) {
+      message.textContent = 'Could not confirm receipt. Check your entries and try again.';
+    } finally {
+      inputs.forEach(input => { input.readOnly = false; });
+      button.disabled = false;
+    }
   });
 </script>
 </body>

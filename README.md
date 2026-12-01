@@ -27,7 +27,7 @@ Review a fictional $145 physical therapy denial, open the cited policy clause, a
 
 ## Contribute a synthetic case
 
-**Billers:** What would you change before sending the appeal? Describe one decision the software should get right. You can contribute through a GitHub issue without installing the project. [Suggest a synthetic case](../../issues/new?title=Synthetic%20case%3A%20)
+**Billers:** What would you change before sending the appeal? Describe one decision the software should get right. Send a private suggestion directly from the demo without an account, or open a public GitHub issue. [Suggest a case in the demo](https://clearcycle.ai/denial-demo#suggest-case) · [Open a public issue](../../issues/new?title=Synthetic%20case%3A%20)
 
 Include three things:
 
