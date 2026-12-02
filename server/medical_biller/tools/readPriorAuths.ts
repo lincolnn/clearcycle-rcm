@@ -1,3 +1,4 @@
+import { clinic } from "../../clinic/scheduling.ts";
 import type { Tool } from "@anthropic-ai/sdk/resources/messages.js";
 import { readFileSync } from "fs";
 import { dirname, join } from "path";
@@ -26,6 +27,7 @@ export async function handler(_input: Record<string, unknown>) {
       as_of: parsed.as_of,
       row_count: parsed.prior_auths.length,
       prior_auths: parsed.prior_auths,
+      scheduled_visits: clinic().authorizationQueue(),
     };
   } catch (err) {
     return { error: `Failed to read prior auths: ${(err as Error).message}` };

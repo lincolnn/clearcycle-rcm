@@ -44,6 +44,21 @@ export const AGENT_REGISTRY: Record<string, AgentRegistryEntry> = {
       "What revenue is tied up in denied claims pending appeal?",
     ],
   },
+  "payment-reconciliation": {
+    id: "payment-reconciliation", name: "Payment Reconciliation", role: "Reconcile imported claim lines and report disputed and recovered payments.",
+    deployed: true, health_url: "http://localhost:3001/api/payment-reconciliation/health",
+    sample_questions: ["How much of the disputed underpayment has been recovered?"],
+  },
+  "pre-submission": {
+    id: "pre-submission", name: "Pre-submission Claim Reviewer", role: "Check a draft against encounter and coverage records before submission.",
+    deployed: true, health_url: "http://localhost:3001/api/pre-submission/health",
+    sample_questions: ["Check a draft against encounter and coverage records before submission. Use DEMO-DEN-03."],
+  },
+  "eligibility-verification": {
+    id: "eligibility-verification", name: "Eligibility Verifier", role: "Verify eligibility evidence against the member, payer, service and date.",
+    deployed: true, health_url: "http://localhost:3001/api/eligibility-verification/health",
+    sample_questions: ["Verify eligibility evidence against the member, payer, service and date. Use DEMO-DEN-03."],
+  },
   "prior-auth": {
     id: "prior-auth",
     name: "Prior Auth Specialist",

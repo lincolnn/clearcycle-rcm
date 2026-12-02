@@ -211,23 +211,6 @@ export async function handler(input: Record<string, unknown>) {
     return { error: "Socket.io not initialized. Cannot propose actions." };
   }
 
-  // Render the PDF version up-front so the founder's approval (later)
-  // already has it staged. We stash the base64 on the action metadata
-  // so appealsDelivery can upload it alongside the .md to #billing-ops
-  // without re-parsing the markdown. PDF errors are non-fatal — the
-  // .md path still works.
-  let pdfBase64: string | undefined;
-  let pdfError: string | undefined;
-  try {
-    const pdfBuf = await renderMarkdownToPdf(markdown, {
-      page_header: `Appeals packet — ${input.denial_id}`,
-      page_footer: `${input.payer} · $${input.amount_usd.toFixed(2)} · ${input.reason_code}`,
-    });
-    pdfBase64 = pdfBuf.toString("base64");
-  } catch (err) {
-    pdfError = (err as Error).message;
-  }
-
   const dispatch = await dispatchAction(
     "draft_document",
     `Appeals packet for ${input.denial_id} (${input.payer}, $${input.amount_usd.toFixed(
@@ -244,12 +227,6 @@ export async function handler(input: Record<string, unknown>) {
       reason_code: input.reason_code,
       amount_usd: input.amount_usd,
       kb_doc_ids: input.kb_doc_ids,
-      // Pre-rendered PDF for the appeals-delivery listener to upload
-      // alongside the .md when the founder approves. Strip on render
-      // so the action preview text doesn't include the base64 blob.
-      pdf_base64: pdfBase64,
-      pdf_filename: `appeals-packet-${input.denial_id}.pdf`,
-      pdf_error: pdfError,
     },
     _io,
     "agent:denials-appeals"

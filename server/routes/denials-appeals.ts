@@ -1,5 +1,7 @@
 import { Router } from "express";
 import express from "express";
+import { getActionById } from "../shared/actions/confirmationGate.ts";
+import { renderMarkdownToPdf } from "../shared/pdf/render.ts";
 import { runAgentAsk } from "../denials_appeals/agent.ts";
 import { loadSkills } from "../denials_appeals/skills/index.ts";
 import { isAuthorized, MAX_DELEGATION_DEPTH } from "../agents/authorization.ts";
@@ -202,6 +204,21 @@ router.delete("/kb/:doc_id", (req, res) => {
   res.json({ ok: true });
 });
 
+// Render the exact pending review snapshot, including packets restored after restart.
+router.get("/packets/:action_id/pdf", async (req, res) => {
+  const action = getActionById(req.params.action_id);
+  const meta = action?.preview.metadata;
+  if (action?.action_type !== "draft_document" || action.status !== "pending" ||
+      typeof meta?.denial_id !== "string") {
+    return res.sendStatus(404);
+  }
+  const pdf = await renderMarkdownToPdf(action.preview.content, {
+    page_header: `Appeals packet — ${meta.denial_id}`,
+  });
+  const filenameId = meta.denial_id.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 150);
+  res.attachment(`appeals-packet-${filenameId}.pdf`).send(pdf);
+});
+
 // --- Case log -------------------------------------------------------------
 // One file per denial under server/denials_appeals/case_log/, append-only.
 // Status is derived from the latest event — see store.ts/deriveStatus.
@@ -244,6 +261,8 @@ router.post("/cases/:denial_id/events", (req, res) => {
     return;
   }
   try {
+    if (["payer_response_received","appeal_outcome"].includes(body.type) && getCase(denial_id)?.events.some(e => e.type === "notice_imported"))
+      return res.status(409).json({ error: "Record the dated payer response on the imported denial in Claim Worklist." });
     const ev = appendEvent({
       denial_id,
       type: body.type as DenialEventType,

@@ -1,10 +1,8 @@
-import { loadEvents } from "./query.ts";
+import { eventsInWindow } from "./query.ts";
 
 /**
  * Daily per-agent cost budget. Returns the fraction of budget used
- * (1.0 = exhausted) based on today's events so far. Reset at local
- * midnight (day boundary uses ISO UTC date — good enough for one
- * timezone operators).
+ * (1.0 = exhausted) based on today's events so far. Resets at UTC midnight.
  */
 
 interface BudgetInfo {
@@ -31,26 +29,16 @@ function startOfTodayUtc(): number {
 
 export function checkBudget(agent_id: string): BudgetInfo {
   const budget = budgetForAgent(agent_id);
-  if (budget === null) {
-    return {
-      agent_id,
-      budget_usd: null,
-      spent_usd: 0,
-      used_fraction: 0,
-      exhausted: false,
-    };
+  let micros = 0;
+  for (const event of eventsInWindow({ agent_id, since_ts: startOfTodayUtc() })) {
+    micros += Math.round(event.cost_usd * 1_000_000);
   }
-  const events = loadEvents({
-    agent_id,
-    since_ts: startOfTodayUtc(),
-    limit: 10_000,
-  });
-  const spent = events.reduce((s, e) => s + e.cost_usd, 0);
+  const spent = micros / 1_000_000;
   return {
     agent_id,
     budget_usd: budget,
-    spent_usd: Math.round(spent * 1_000_000) / 1_000_000,
-    used_fraction: spent / budget,
-    exhausted: spent >= budget,
+    spent_usd: spent,
+    used_fraction: budget === null ? 0 : spent / budget,
+    exhausted: budget !== null && spent >= budget,
   };
 }

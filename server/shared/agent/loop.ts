@@ -120,6 +120,7 @@ export async function runAgentLoop(
 ): Promise<AskResult> {
   const AGENT_ID = spec.agent_id;
   const startedAt = Date.now();
+  const source = opts.caller === "cron" ? "scheduled" : opts.caller === "founder" ? "chat" : "delegation";
   const messageId = `msg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
   const budget = checkBudget(AGENT_ID);
@@ -129,7 +130,7 @@ export async function runAgentLoop(
       agent_id: AGENT_ID,
       message_id: messageId,
       caller: opts.caller,
-      source: "delegation",
+      source,
       model: AGENT_MODEL,
       tokens_in: 0,
       tokens_out: 0,
@@ -267,6 +268,7 @@ export async function runAgentLoop(
           }
           toolsCalled.push({
             name: block.name,
+            ...(block.name === "ask_agent" && result && typeof result === "object" && "agent_id" in result && typeof result.agent_id === "string" ? { delegated_to: result.agent_id } : {}),
             latency_ms: Date.now() - toolStart,
             ok,
             error: errMsg,
@@ -297,7 +299,7 @@ export async function runAgentLoop(
     agent_id: AGENT_ID,
     message_id: messageId,
     caller: opts.caller,
-    source: opts.caller === "cron" ? "scheduled" : "delegation",
+    source,
     model: AGENT_MODEL,
     tokens_in: totalTokensIn,
     tokens_out: totalTokensOut,

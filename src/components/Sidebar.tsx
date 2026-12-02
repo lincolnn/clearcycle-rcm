@@ -68,6 +68,8 @@ export default function Sidebar({ activeItem, onItemClick }: SidebarProps) {
       title: "REVENUE CYCLE",
       items: [
         { label: "Revenue Cycle", icon: <Stethoscope size={18} /> },
+        { label: "Practice Schedule", icon: <Stethoscope size={18} /> },
+        { label: "Claim Worklist", icon: <FileText size={18} /> },
         { label: "Action Center", icon: <Inbox size={18} /> },
       ],
     },

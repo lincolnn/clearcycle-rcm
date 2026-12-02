@@ -28,6 +28,9 @@ const POLICIES: Record<string, AuthPolicy> = {
     ],
   },
 
+  "payment-reconciliation": { allowed_callers: ["founder", "agent:medical-biller", "eval", "cron"] },
+  "pre-submission": { allowed_callers: ["founder", "agent:medical-biller", "eval", "cron"] },
+  "eligibility-verification": { allowed_callers: ["founder", "agent:medical-biller", "eval", "cron"] },
   "prior-auth": {
     allowed_callers: [
       "founder",

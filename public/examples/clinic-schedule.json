@@ -1,0 +1,88 @@
+{
+  "slots": [
+    {
+      "id": "Monday",
+      "start": "2030-04-01T15:00:00Z",
+      "service": "Physical therapy",
+      "clinician": "DEMO-PT"
+    },
+    {
+      "id": "Tuesday",
+      "start": "2030-04-02T15:00:00Z",
+      "service": "Physical therapy",
+      "clinician": "DEMO-PT"
+    },
+    {
+      "id": "Wednesday",
+      "start": "2030-04-03T15:00:00Z",
+      "service": "Physical therapy",
+      "clinician": "DEMO-PT"
+    },
+    {
+      "id": "Friday",
+      "start": "2030-04-05T15:00:00Z",
+      "service": "Physical therapy",
+      "clinician": "DEMO-PT"
+    }
+  ],
+  "visits": [
+    {
+      "id": "VISIT-01",
+      "slot": "Monday",
+      "patient": "MEMBER-01",
+      "payer": "Kite Sample Plan",
+      "units": 2,
+      "bookingCode": "7382901",
+      "requiredDocs": [
+        "visit plan"
+      ]
+    },
+    {
+      "id": "VISIT-02",
+      "slot": "Tuesday",
+      "patient": "MEMBER-01",
+      "payer": "Kite Sample Plan",
+      "units": 3,
+      "bookingCode": "7382902",
+      "requiredDocs": []
+    },
+    {
+      "id": "VISIT-03",
+      "slot": "Wednesday",
+      "patient": "MEMBER-03",
+      "payer": "Kite Sample Plan",
+      "units": 1,
+      "bookingCode": "7382903",
+      "requiredDocs": []
+    }
+  ],
+  "waitlist": [
+    {
+      "patient": "WAIT-1",
+      "payer": "Kite Sample Plan",
+      "service": "Physical therapy",
+      "clinician": "DEMO-PT",
+      "units": 1,
+      "consent": true,
+      "requiredDocs": []
+    },
+    {
+      "patient": "WAIT-2",
+      "payer": "Kite Sample Plan",
+      "service": "Physical therapy",
+      "clinician": "DEMO-PT",
+      "units": 1,
+      "consent": true,
+      "requiredDocs": []
+    },
+    {
+      "patient": "WAIT-3",
+      "payer": "Kite Sample Plan",
+      "service": "Physical therapy",
+      "clinician": "DEMO-PT",
+      "units": 1,
+      "consent": false,
+      "requiredDocs": []
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 import type { Tool } from "@anthropic-ai/sdk/resources/messages.js";
-import { appendEvent, type DenialEventType } from "../cases/store.ts";
+import { getCase, appendEvent, type DenialEventType } from "../cases/store.ts";
 
 const ALLOWED_TYPES: DenialEventType[] = [
   "discovered",
@@ -55,6 +55,8 @@ export function makeLogDenialEventTool(agent_id: string) {
       };
     }
     try {
+      if (["payer_response_received","appeal_outcome"].includes(input.type) && getCase(input.denial_id)?.events.some(e => e.type === "notice_imported"))
+        return { error: "Record the dated payer response on the imported denial in Claim Worklist." };
       const ev = appendEvent({
         denial_id: input.denial_id,
         type: input.type as DenialEventType,

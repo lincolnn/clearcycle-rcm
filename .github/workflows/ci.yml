@@ -24,6 +24,17 @@ jobs:
           node-version: 24
           cache: npm
 
+      - name: Install checksum-pinned Gitleaks
+        run: bash scripts/security/install-gitleaks.sh
+
+      - name: Check public source tree for credentials and runtime data
+        run: |
+          set -euo pipefail
+          snapshot=$(mktemp -d)
+          git archive HEAD | tar -x -C "$snapshot"
+          node scripts/security/check-public-tree.mjs "$snapshot"
+          gitleaks dir "$snapshot" --redact=100 --no-banner
+
       - run: npm ci
 
       - name: Lint
@@ -36,3 +47,6 @@ jobs:
       # (npm run eval) hits the live API and is intentionally not run here.
       - name: Test
         run: npm test
+
+      - name: Browser workflow regressions
+        run: npm run test:e2e

@@ -29,6 +29,7 @@ const ACTION_INDEX_PATH = join(CASE_LOG_DIR, "_actions.json");
 
 export type DenialEventType =
   | "discovered"
+  | "notice_imported"
   | "triaged"
   | "kb_doc_attached"
   | "letter_drafted"
@@ -145,6 +146,7 @@ export function deriveStatus(events: DenialEvent[]): CaseStatus {
   // certain terminal states (won/lost/withdrawn) latch.
   let status: CaseStatus = "discovered";
   for (const e of events) {
+    if (status === "won" || status === "lost" || status === "withdrawn") break;
     switch (e.type) {
       case "discovered":
         if (status === "discovered") status = "discovered";

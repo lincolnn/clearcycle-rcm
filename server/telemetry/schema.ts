@@ -23,6 +23,7 @@ export type TurnCaller =
   | string; // be permissive — unknown callers still record
 
 export interface ToolCallRecord {
+  delegated_to?: string;
   name: string;
   latency_ms: number;
   ok: boolean;

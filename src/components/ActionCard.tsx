@@ -50,7 +50,7 @@ export function PendingActionCard({
   const [previewed, setPreviewed] = useState(false);
 
   return (
-    <div className="border border-line-soft rounded-2xl p-3.5 mb-2.5 bg-white shadow-cindra-sm">
+    <div role="group" aria-label={action.summary} className="border border-line-soft rounded-2xl p-3.5 mb-2.5 bg-white shadow-cindra-sm">
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1.5 flex-wrap">
@@ -67,7 +67,7 @@ export function PendingActionCard({
             {action.summary}
           </p>
         </div>
-        <TimeRemaining expiresAt={action.expires_at} />
+        {action.expires_at && <TimeRemaining expiresAt={action.expires_at} />}
       </div>
 
       {/* Executing countdown */}

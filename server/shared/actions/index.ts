@@ -167,7 +167,9 @@ export async function dispatchAction(
     preview: {
       type: entry.preview_type,
       content: preview.content,
-      metadata: preview.metadata,
+      metadata: typeof inputs.prior_auth_id === "string"
+        ? { ...preview.metadata, prior_auth_id: inputs.prior_auth_id }
+        : preview.metadata,
     },
     requires_typed_confirmation: entry.requires_typed_confirmation,
     confirmation_phrase: entry.confirmation_phrase || null,
@@ -196,8 +198,11 @@ export async function dispatchAction(
         action.executed_at = new Date().toISOString();
         action.status = "completed";
         action.execution_result = result;
-        logEvent(actionId, "completed", { result });
-        io.emit("action:completed", { action_id: actionId, result });
+        // The confirmation gate already broadcasts and audits ordinary drafts.
+        if (entry.category === "workflow") {
+          logEvent(actionId, "completed", { result });
+          io.emit("action:completed", { action_id: actionId, result });
+        }
       } catch (err) {
         action.status = "failed";
         action.error = String(err);

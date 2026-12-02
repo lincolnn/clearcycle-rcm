@@ -1,8 +1,6 @@
 # RCM Agents
 
-Open-source revenue-cycle management agents for healthcare practices. Three
-AI agents that draft (never auto-execute) the highest-friction parts of the
-revenue cycle:
+Open-source revenue-cycle management agents for healthcare practices. The dashboard includes the following agents:
 
 - **Prior Authorization** — triages the PA queue, flags stale submissions,
   identifies missing clinical documentation, proposes payer follow-ups.
@@ -12,7 +10,10 @@ revenue cycle:
 - **Revenue Intelligence** — detects payer underpayments (where the
   remittance paid less than the contracted/allowed amount), quantifies
   recoverable revenue per payer, and drafts dispute letters to recover it.
-- **Medical Biller** — an orchestrator that fans out to the three
+- **Payment Reconciliation** — matches normalized remittances to claim lines, prepares supported disputes and tracks recoveries against deposit references.
+- **Pre-submission Claim Reviewer** — compares the draft rendering-provider identifier with the encounter and checks recorded coverage.
+- **Eligibility Verifier** — matches the payer response to the member, payer, service and date.
+- **Medical Biller** — an orchestrator that fans out to the
   specialists for a unified revenue-cycle view.
 
 Every agent is **drafts-only and human-in-the-loop**: outputs land in an
@@ -20,6 +21,53 @@ Action Center for a human to review, edit, and approve before anything is
 sent or filed. Nothing auto-executes.
 
 The bundled cases and practice instructions describe Paper Lantern Sample Therapy, an invented practice. Its sample notices, policy clauses and contract rates are fictional.
+
+## Try the $25 payment recovery
+
+With Node 24, run `npm ci`, `npm run build`, and `npm run server`. Open the dashboard at the address printed by the server and choose **Claim Worklist**. The reconciliation workflow runs locally without model credentials.
+
+1. Download **Sample remittance** in the worklist and import the JSON file. Both fictional lines allow $100 and pay $75. One assigns $25 to the patient and reconciles. The other has a supported $25 shortfall.
+2. Open **DEMO-CLAIM-02 / 1** to see the authorization evidence, assign a reviewer, or set a due date and blocker. Choose **Review dispute**, preview the evidence in Action Center and approve the draft.
+3. Close Action Center and record a fictional payer submission reference. Approval prepares the draft. Recording an external submission moves the $25 into the disputed total.
+4. Download and import **Sample recovery**. The agent matches the payer, claim, service line, original remittance trace and deposit reference. Recovered increases to $25. Reimport either example to check duplicate handling.
+
+The three totals show cumulative stages of the same dollars. The importer accepts normalized JSON with integer cents and raw X12 835 files. Contract and deposit references come from the imported evidence. Payer submission and bank verification require external integrations. Missing contract or adjustment evidence routes the line to manual review. SQLite persists the payment ledger and assignments under `server/payment_reconciliation/state/`; configure `RECONCILIATION_DB` to use another path. The worklist also reads the existing authorization fixture and denial case store. A denied authorization can open a linked denial case for follow-up.
+
+### Import a raw 835
+
+In **Claim Worklist**, download **Sample 835 payment** and upload it with **Initial adjudication** selected. Open **DEMO-835-02 / 1**. The payer reported a $100 allowance and a $75 payment. The draft includes the $25 CO-45 adjustment for the reviewer to check. The other line records a $25 patient copay and reconciles. Approve the draft and record a fictional payer submission reference. Select **Recovery against 835-CHECK-150**, then upload **Sample 835 recovery**. The second check records $25 recovered. Replaying either file in its corresponding mode leaves the totals unchanged.
+
+The endpoint accepts raw text at `POST /api/payment-reconciliation/import/835` with `Content-Type: application/edi-x12`. For an incremental recovery, supply the original payment trace in the `originalTrace` query parameter. The agent matches the originator, payee, claim, service-line reference, payer claim control number and procedure. Recovery reflects the payer-reported check or EFT.
+
+Supported files contain one 5010 X221 or X221A1 transaction, up to 250 service lines and 2 MB. The importer checks envelope counts and identifiers, then balances service adjustments, claim totals and the BPR payment total in integer cents. Initial primary adjudications require service-level REF 6R and AMT B6. The importer handles PR-1/2/3 and CO-45. It uses B6 as the payer-reported allowance and shows the adjustment codes in the dispute draft. An incremental recovery requires a positive, unadjusted service payment. Reversals, provider-level adjustments, unsupported adjustment codes and unbalanced files are rejected as a whole for manual review. [X12 service-line balancing guidance](https://x12.org/resources/requests-for-interpretation/rfi-2601-claim-line-balancing-relationship-charged-allowed)
+
+### Audit a payment against a contract
+
+Open **Claim Worklist → Contract rates**. Import **Sample fee schedule**, then import **Sample contract payment** as an initial 835. On DEMO-RATE-02 the payer allowed and paid $75. The practice rate for the reported service date and unit is $100. Review the $25 dispute, record the submission, then import **Sample contract recovery** against the original trace.
+
+The schedule supports fixed USD rates per whole paid unit, matched by 835 originator, payee and exact procedure with modifiers. Inclusive effective dates select the rate. Expected payment before patient responsibility is capped at the service charge. Overlapping rates are rejected. Rates apply to newly imported lines. Earlier adjudications retain their recorded evidence and decisions. Lines without a matching schedule continue through payer-allowance reconciliation.
+
+## Try the practice workflows
+
+**Denials & Appeals Recovery.** Open Claim Worklist → Denial intake. Download and import the sample notice. The fictional rule gives 30 calendar days from December 2, producing a January 1 filing deadline. The notice records the payer rule citation and appeal evidence. Prepare the appeal, open Action Center, and approve the packet. Record the external filing reference and date, then the payer response, decision and date. For the demo use December 3 and December 10, 2026. Import the December 15 sample appeal payment as an initial 835, then match its $145 to the won case. The case displays its own recovery amount and remittance trace. Filing windows in this version use an operator-supplied calendar-day rule anchored to receipt. Approval and submission are distinct steps.
+
+**Insurance Pre-Authorization.** Open Practice Schedule, download the sample schedule and import it. On VISIT-01, record the missing visit-plan document reference and an authorization covering April 2030 for four units. The first visit uses two units. VISIT-02 brings the cumulative scheduled units to five and is flagged for review. Cancelled visits release their units. The specialist can read these scheduled visits alongside its prior-authorization queue.
+
+**Reminders & No-Show Recovery.** Open the patient reminder link for VISIT-03. Confirm attendance or cancel. Cancellation creates offers for consenting waitlist entries matching the service and clinician. A patient can accept using their individual offer link. SQLite commits a single winner and closes competing offers. With SMS configured, cancellation submits offers for consenting entries with a phone number. Staff can also send a reminder for a visit with a phone number and explicit SMS consent. Carrier submissions with an uncertain result are marked for review. The synthetic schedule contains no phone numbers.
+
+**AI Phone Answering.** In Practice Schedule, use booking code `7382901` and the transcript “Reschedule my appointment to Friday.” The appointment moves in the shared schedule. A request outside the supported rescheduling phrases goes to the staff callback queue with the caller’s words. To connect a Twilio voice number, configure the exact public HTTPS URL ending in `/clinic-channel/voice` as its POST webhook and set `TWILIO_VOICE_WEBHOOK_URL` and `TWILIO_AUTH_TOKEN`. Callers enter their appointment code by keypad, hear the available slot names and speak their request. The webhook verifies the carrier signature. [Twilio voice input](https://www.twilio.com/docs/voice/twiml/gather)
+
+The SMS channel additionally reads `TWILIO_ACCOUNT_SID`, `TWILIO_SMS_FROM` and `CLINIC_PUBLIC_ORIGIN`. Schedule entries use E.164 `phone` values with `smsConsent: true` on visits or `consent: true` on waitlist entries. Patient reminder and offer URLs are private bearer links. The clinic database defaults to `server/clinic/state/schedule.sqlite`. The browser tests use synthetic callbacks and disposable databases.
+
+## Try billing verification
+
+In **Medical Biller → Review DEMO-DEN-03 before submission**, click **Run**. The original draft flags the missing rendering-provider identifier. The corrected draft passes both sample checks. **Verify visit coverage** shows the eligibility check independently. Both workflows run with the local backend and fictional evidence, without an API key. Free-form questions and Medical Biller delegation use the configured model.
+
+### Live subscriber eligibility through Stedi
+
+Set `STEDI_ELIGIBILITY_API_KEY`, `STEDI_ELIGIBILITY_NPI` and `STEDI_ELIGIBILITY_PRACTICE_ID` in the backend environment and restart the server. Each deployment serves one practice. Use a Stedi test key with a Stedi test subscriber for sandbox transactions. A production key sends a billable payer inquiry.
+
+Open **Medical Biller → Eligibility Verifier → Live subscriber coverage**, enter the subscriber and visit details, and select **Check coverage with Stedi**. The form sends the inquiry directly through the backend. Chat and the DEMO-DEN-03 workflow use fictional records. The live result includes the Stedi transaction ID and flags incomplete, conflicting or undated evidence for review. [Stedi eligibility guide](https://www.stedi.com/docs/healthcare/eligibility-active-coverage-benefits)
 
 ## Try the denial demo
 
@@ -56,7 +104,8 @@ server/
   prior_auth/         Prior-auth agent: agent loop, skills, tools
   denials_appeals/    Denials/appeals agent + knowledge base + case log
   revenue_intelligence/  Underpayment detection + revenue analytics
-  medical_biller/     Orchestrator (delegates to the three above)
+  billing_verification/  Pre-submission and eligibility verification agents
+  medical_biller/     Orchestrator for the specialists
   shared/
     actions/          Action Center: dispatcher, confirmation gate, drafts
     context/          Per-turn context assembly (canon + skills + memory)

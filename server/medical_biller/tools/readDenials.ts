@@ -1,3 +1,4 @@
+import { importedDenials } from "../../denials_appeals/cases/appeal.ts";
 import type { Tool } from "@anthropic-ai/sdk/resources/messages.js";
 import { readFileSync } from "fs";
 import { dirname, join } from "path";
@@ -21,11 +22,14 @@ export async function handler(_input: Record<string, unknown>) {
   try {
     const raw = readFileSync(FIXTURE_PATH, "utf-8");
     const parsed = JSON.parse(raw);
+    const imported = importedDenials();
+    const ids = new Set(imported.map(n => n.id));
+    const denials = [...parsed.denials.filter((n: {id:string}) => !ids.has(n.id)), ...imported];
     return {
-      source: "fixture",
+      source: imported.length ? "fixture and imported notices" : "fixture",
       as_of: parsed.as_of,
-      row_count: parsed.denials.length,
-      denials: parsed.denials,
+      row_count: denials.length,
+      denials,
     };
   } catch (err) {
     return { error: `Failed to read denials: ${(err as Error).message}` };

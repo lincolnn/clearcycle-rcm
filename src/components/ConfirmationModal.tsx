@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { X, Check, AlertTriangle, Copy, FileDown } from "lucide-react";
 import type { PendingAction } from "./useActionCenter";
 
@@ -82,6 +82,7 @@ function CalendarPreview({ content }: { content: string }) {
     title?: string;
     duration_minutes?: number;
     attendees?: string[];
+    proposed_slots?: string[];
     description?: string;
   };
   try {
@@ -100,6 +101,9 @@ function CalendarPreview({ content }: { content: string }) {
       <div className="space-y-1 text-[12.5px] text-ink-2">
         <div>Duration: {data.duration_minutes} minutes</div>
         <div>Attendees: {data.attendees?.join(", ") || "None specified"}</div>
+        {Array.isArray(data.proposed_slots) && data.proposed_slots.length > 0 && (
+          <div>Proposed times: {data.proposed_slots.join(", ")}</div>
+        )}
         {data.description && <div>Note: {data.description}</div>}
       </div>
     </div>
@@ -125,6 +129,12 @@ export default function ConfirmationModal({
   const [phrase, setPhrase] = useState("");
   const [countdown, setCountdown] = useState<number | null>(null);
 
+  const approvalTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (approvalTimer.current !== null) clearTimeout(approvalTimer.current);
+  }, []);
+
   const needsPhrase = action.requires_typed_confirmation;
   const phraseMatch =
     !needsPhrase ||
@@ -141,7 +151,7 @@ export default function ConfirmationModal({
   function handleApprove() {
     if (action.risk_level === "critical") {
       setCountdown(10);
-      setTimeout(() => {
+      approvalTimer.current = setTimeout(() => {
         onApprove(needsPhrase ? phrase : undefined);
       }, 10000);
     } else {
@@ -173,7 +183,7 @@ export default function ConfirmationModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[rgba(38,48,63,0.5)] backdrop-blur-sm">
+    <div role="dialog" aria-label="Review action" aria-modal="true" className="fixed inset-0 z-[60] flex items-center justify-center bg-[rgba(38,48,63,0.5)] backdrop-blur-sm">
       <div className="bg-white rounded-2xl shadow-cindra w-[580px] max-h-[85vh] flex flex-col border border-line-soft">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-line-soft">
@@ -191,6 +201,7 @@ export default function ConfirmationModal({
           </div>
           <button
             onClick={onClose}
+            aria-label="Close preview"
             className="p-1.5 text-ink-3 hover:text-ink cursor-pointer"
           >
             <X size={18} />
@@ -210,10 +221,16 @@ export default function ConfirmationModal({
               <Copy size={12} />
               Copy
             </button>
-            <button className="flex items-center gap-1.5 px-3 py-1.5 text-[11.5px] text-ink-2 hover:text-ink border border-line-soft bg-white hover:bg-cream-50 rounded-full transition-colors cursor-pointer">
-              <FileDown size={12} />
-              Download PDF
-            </button>
+            {action.action_type === "draft_document" && typeof action.preview.metadata?.denial_id === "string" && (
+              <a
+                href={`/api/denials-appeals/packets/${encodeURIComponent(action.action_id)}/pdf`}
+                download
+                className="flex items-center gap-1.5 px-3 py-1.5 text-[11.5px] text-ink-2 hover:text-ink border border-line-soft bg-white hover:bg-cream-50 rounded-full"
+              >
+                <FileDown size={12} />
+                Download PDF
+              </a>
+            )}
           </div>
         </div>
 
@@ -234,7 +251,6 @@ export default function ConfirmationModal({
               </div>
               <button
                 onClick={() => {
-                  setCountdown(null);
                   onClose();
                 }}
                 className="mt-2 text-[12px] text-coral-deep hover:underline cursor-pointer"

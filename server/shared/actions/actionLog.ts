@@ -1,4 +1,4 @@
-import { appendFileSync, readFileSync, existsSync } from "fs";
+import { appendFileSync, readFileSync, existsSync, mkdirSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 
@@ -28,7 +28,9 @@ export function logEvent(
     action_id,
     ...metadata,
   };
-  appendFileSync(LOG_PATH, JSON.stringify(entry) + "\n");
+  // The logs directory is gitignored, so it does not exist on a fresh clone.
+  mkdirSync(dirname(LOG_PATH), { recursive: true, mode: 0o700 });
+  appendFileSync(LOG_PATH, JSON.stringify(entry) + "\n", { mode: 0o600 });
 }
 
 export function getRecentActions(hours = 24): LogEntry[] {

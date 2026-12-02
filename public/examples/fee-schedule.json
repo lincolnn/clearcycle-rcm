@@ -1,0 +1,11 @@
+{
+  "rates": [{
+    "reference": "DEMO-KITE-PT-2026",
+    "originator": "1999999999",
+    "payee": "XX:1999999999",
+    "service": "HC:97110:GP",
+    "start": "2026-01-01",
+    "end": "2026-12-31",
+    "centsPerUnit": 10000
+  }]
+}

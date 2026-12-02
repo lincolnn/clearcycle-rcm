@@ -1,24 +1,28 @@
-/**
- * draft_underpayment_dispute — used by the Revenue Intelligence agent.
- *
- * Takes a short-paid remittance line and renders a payer dispute letter
- * requesting the contracted balance. Self-contained: the disputed amount
- * is computed from the contracted vs paid figures the caller passes.
- */
-const round = (n: number) => Math.round(n * 100) / 100;
+import { loadRemittances } from "../../../revenue_intelligence/tools/readRemittances.ts";
 
+/** Render the dispute from the same remittance used for ranking and reporting. */
 export async function generateUnderpaymentDispute(
   inputs: Record<string, unknown>
 ): Promise<{ content: string; metadata?: Record<string, unknown> }> {
-  const remittanceId = String(inputs.remittance_id ?? "—");
-  const payer = String(inputs.payer ?? "Unknown payer");
-  const claimId = String(inputs.claim_id ?? "—");
-  const patientRef = String(inputs.patient_ref ?? "—");
-  const cpt = String(inputs.cpt ?? "—");
-  const serviceDate = String(inputs.service_date ?? "—");
-  const contracted = Number(inputs.contracted_amount ?? 0);
-  const paid = Number(inputs.paid_amount ?? 0);
-  const disputed = round(Math.max(contracted - paid, 0));
+  const line = loadRemittances().lines.find(row => row.id === inputs.remittance_id);
+  if (!line) throw new Error("Unknown remittance ID. Read the remittance queue before drafting.");
+  if (!line.is_underpaid) throw new Error("This remittance has no disputable underpayment.");
+
+  // Older callers supply the line fields as well as its ID. A stale or
+  // mismatched claim or amount must go back to the agent for reconciliation.
+  const fields = ["payer", "claim_id", "patient_ref", "cpt", "service_date", "contracted_amount", "paid_amount"] as const;
+  for (const field of fields) {
+    const supplied = inputs[field];
+    if (supplied === undefined) continue;
+    const expected = line[field];
+    const value = typeof expected === "number" && typeof supplied === "string" && supplied.trim()
+      ? Number(supplied) : supplied;
+    if (value !== expected) throw new Error(`The supplied ${field} does not match remittance ${line.id}.`);
+  }
+
+  const { id: remittanceId, payer, claim_id: claimId, patient_ref: patientRef, cpt,
+    service_date: serviceDate, contracted_amount: contracted, paid_amount: paid,
+    underpaid_amount: disputed } = line;
 
   const today = new Date().toISOString().split("T")[0];
   const responseDeadline = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
@@ -43,13 +47,13 @@ than the contracted (allowed) amount for the service rendered.
 | Patient ref | ${patientRef} |
 | CPT | ${cpt} |
 | Date of service | ${serviceDate} |
-| Contracted (allowed) amount | $${round(contracted).toFixed(2)} |
-| Amount paid | $${round(paid).toFixed(2)} |
+| Contracted (allowed) amount | $${contracted.toFixed(2)} |
+| Amount paid | $${paid.toFixed(2)} |
 | **Balance owed** | **$${disputed.toFixed(2)}** |
 
 Per our participating-provider agreement, the allowed amount for CPT
-${cpt} is $${round(contracted).toFixed(2)}. The remittance reflects a
-payment of $${round(paid).toFixed(2)}, leaving a contractual balance of
+${cpt} is $${contracted.toFixed(2)}. The remittance reflects a
+payment of $${paid.toFixed(2)}, leaving a contractual balance of
 **$${disputed.toFixed(2)}**. We request reprocessing of this line and
 payment of the outstanding balance.
 
@@ -70,8 +74,8 @@ Revenue Cycle Team`;
       claim_id: claimId,
       patient_ref: patientRef,
       cpt,
-      contracted_amount: round(contracted),
-      paid_amount: round(paid),
+      contracted_amount: contracted,
+      paid_amount: paid,
       disputed_amount: disputed,
       response_deadline: responseDeadline,
     },

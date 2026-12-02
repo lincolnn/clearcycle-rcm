@@ -390,6 +390,10 @@ function decoratePage(
   pageNum: number,
   opts: PdfRenderOptions
 ) {
+  // Decorations sit in the margin. Let PDFKit draw there without flowing
+  // the footer onto an extra page.
+  const previousBottom = doc.page.margins.bottom;
+  doc.page.margins.bottom = 0;
   const top = MARGIN - 36;
   const bottom = PAGE_H - MARGIN + 18;
   doc.save().font("Helvetica").fontSize(8).fillColor("#888");
@@ -412,6 +416,7 @@ function decoratePage(
     lineBreak: false,
   });
   doc.restore();
+  doc.page.margins.bottom = previousBottom;
 }
 
 export async function renderMarkdownToPdf(

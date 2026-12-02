@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Shield, X, WifiOff } from "lucide-react";
-import { useActionCenter, type PendingAction } from "./useActionCenter";
+import { useActionCenter } from "./useActionCenter";
 import { PendingActionCard, CompletedActionCard } from "./ActionCard";
 import ConfirmationModal from "./ConfirmationModal";
 
@@ -18,9 +18,8 @@ export default function ActionCenter({ isOpen, onClose }: ActionCenterProps) {
     rejectAction,
   } = useActionCenter();
 
-  const [previewAction, setPreviewAction] = useState<PendingAction | null>(
-    null
-  );
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const previewAction = pendingActions.find(action => action.action_id === previewId);
 
   if (!isOpen) return null;
 
@@ -66,6 +65,7 @@ export default function ActionCenter({ isOpen, onClose }: ActionCenterProps) {
           </div>
           <button
             onClick={onClose}
+            aria-label="Close Action Center"
             className="p-1.5 text-ink-3 hover:text-ink transition-colors cursor-pointer relative"
           >
             <X size={18} />
@@ -93,10 +93,10 @@ export default function ActionCenter({ isOpen, onClose }: ActionCenterProps) {
                 <PendingActionCard
                   key={action.action_id}
                   action={action}
-                  onPreview={() => setPreviewAction(action)}
+                  onPreview={() => setPreviewId(action.action_id)}
                   onApprove={() => {
                     if (action.requires_typed_confirmation) {
-                      setPreviewAction(action);
+                      setPreviewId(action.action_id);
                     } else {
                       approveAction(action.action_id);
                     }
@@ -129,16 +129,17 @@ export default function ActionCenter({ isOpen, onClose }: ActionCenterProps) {
       {/* Confirmation Modal */}
       {previewAction && (
         <ConfirmationModal
+          key={previewAction.action_id}
           action={previewAction}
           onApprove={(phrase) => {
             approveAction(previewAction.action_id, phrase);
-            setPreviewAction(null);
+            setPreviewId(null);
           }}
           onReject={() => {
             rejectAction(previewAction.action_id);
-            setPreviewAction(null);
+            setPreviewId(null);
           }}
-          onClose={() => setPreviewAction(null)}
+          onClose={() => setPreviewId(null)}
         />
       )}
     </>

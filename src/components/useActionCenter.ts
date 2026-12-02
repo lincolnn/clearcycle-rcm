@@ -15,7 +15,7 @@ export interface PendingAction {
   risk_level: "low" | "medium" | "high" | "critical";
   summary: string;
   triggered_at: string;
-  expires_at: string;
+  expires_at: string | null;
   preview: ActionPreview;
   requires_typed_confirmation: boolean;
   confirmation_phrase: string | null;
@@ -59,6 +59,13 @@ export function useActionCenter() {
 
     socket.on("connect", () => setConnected(true));
     socket.on("disconnect", () => setConnected(false));
+
+    const initialLoad = new AbortController();
+    socket.on("actions:snapshot", ({ actions }: { actions: PendingAction[] }) => {
+      // A slower initial HTTP response must not replace the newer socket snapshot.
+      initialLoad.abort();
+      setPendingActions(actions);
+    });
 
     // Action events
     socket.on("action:pending", ({ action }: { action: PendingAction }) => {
@@ -146,14 +153,15 @@ export function useActionCenter() {
     });
 
     // Load initial pending actions
-    fetch("/api/cfo/actions/pending")
+    fetch("/api/cfo/actions/pending", { signal: initialLoad.signal })
       .then((r) => r.json())
       .then((data) => {
-        if (data.actions) setPendingActions(data.actions);
+        if (!initialLoad.signal.aborted && data.actions) setPendingActions(data.actions);
       })
       .catch(() => {});
 
     return () => {
+      initialLoad.abort();
       socket.disconnect();
     };
   }, []);

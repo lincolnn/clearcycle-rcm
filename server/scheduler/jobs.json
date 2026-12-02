@@ -1,0 +1,26 @@
+[
+  {
+    "id": "prior-auth-morning-triage",
+    "agent": "prior-auth",
+    "daily_at": "07:30",
+    "question": "Triage the prior-auth queue. Flag submissions that have gone stale and any with missing clinical documentation. For each one that needs payer follow-up, propose a draft for the Action Center. Finish with a short prioritized summary."
+  },
+  {
+    "id": "denials-morning-sweep",
+    "agent": "denials-appeals",
+    "daily_at": "07:45",
+    "question": "Classify the open denials as appeal, resubmit, or write-off. For appealable denials, start with the nearest appeal deadline and propose a first-level appeal draft for the Action Center, checking the knowledge base before citing any payer guideline. Finish with a short summary of what you drafted and what you skipped."
+  },
+  {
+    "id": "underpayment-sweep",
+    "agent": "revenue-intelligence",
+    "daily_at": "08:00",
+    "question": "Review remittances for underpayments against contracted rates. Summarize recoverable revenue by payer and propose a dispute draft for the Action Center for the largest recoverable item."
+  },
+  {
+    "id": "daily-briefing",
+    "agent": "medical-biller",
+    "daily_at": "08:30",
+    "question": "Give a full revenue-cycle briefing covering prior auths, denials and underpayments. Lead with what needs a human decision today."
+  }
+]

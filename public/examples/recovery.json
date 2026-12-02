@@ -1,0 +1,14 @@
+{
+  "lines": [
+    {
+      "payer": "Kite Sample Plan",
+      "claimId": "DEMO-CLAIM-02",
+      "lineId": "1",
+      "kind": "settlement",
+      "trace": "ERA-125",
+      "originalTrace": "ERA-100",
+      "depositRef": "DEMO-EFT-25",
+      "paidCents": 2500
+    }
+  ]
+}

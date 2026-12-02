@@ -1,3 +1,4 @@
+import LiveEligibility from "./LiveEligibility";
 import { useEffect, useRef, useState } from "react";
 import {
   Send,
@@ -32,7 +33,9 @@ interface Skill {
 interface AskResult {
   ok: true;
   answer: string;
-  tools_called: Array<{ name: string; ok?: boolean }>;
+  tools_called: Array<{ name: string; ok?: boolean; delegated_to?: string }>;
+  missingReports?: string[];
+  reviewErrors?: string[];
   latency_ms: number;
 }
 interface AskError {
@@ -42,6 +45,8 @@ interface AskError {
 
 type SubAgent =
   | "medical-biller"
+  | "pre-submission"
+  | "eligibility-verification"
   | "prior-auth"
   | "denials-appeals"
   | "revenue-intelligence";
@@ -58,6 +63,8 @@ const SUB_AGENTS: SubAgentTab[] = [
     label: "Medical Biller",
     blurb: "Orchestrator. Pulls from prior-auth, denials, and underpayments.",
   },
+  { id: "pre-submission", label: "Pre-submission Claim Reviewer", blurb: "Check a draft against encounter and coverage records before submission." },
+  { id: "eligibility-verification", label: "Eligibility Verifier", blurb: "Verify eligibility evidence against the member, payer, service and date." },
   {
     id: "prior-auth",
     label: "Prior Auth",
@@ -81,16 +88,28 @@ interface Workflow {
   title: string;
   description: string;
   prompt: string;
+  expectedReports?: SubAgent[];
 }
 
 const WORKFLOWS: Workflow[] = [
+  {
+    id: "wf-review-draft", agent: "pre-submission", title: "Review DEMO-DEN-03 before submission",
+    description: "Compare the original and corrected drafts against the encounter and fictional eligibility response.",
+    prompt: "Review the original and corrected revisions of DEMO-DEN-03. Show what changed and cite the evidence for each check.",
+  },
+  {
+    id: "wf-verify-coverage", agent: "eligibility-verification", title: "Verify visit coverage",
+    description: "Check the recorded payer response for the member, payer, service and visit date.",
+    prompt: "Verify eligibility for DEMO-DEN-03 and identify the supporting evidence.",
+  },
   {
     id: "wf-revcycle-status",
     agent: "medical-biller",
     title: "Full revenue-cycle status",
     description:
-      "Biller pulls a status read from both sub-agents and synthesizes a one-screen briefing.",
-    prompt: "Give me a full revenue-cycle status — prior auth + denials this week.",
+      "Review claim readiness, recorded eligibility, authorization queues, denials, and underpayments in one briefing.",
+    expectedReports: ["pre-submission", "eligibility-verification", "prior-auth", "denials-appeals", "revenue-intelligence"],
+    prompt: "Give me a read-only full revenue-cycle briefing from all five specialists. Ask pre-submission and eligibility-verification to review the original DEMO-DEN-03 draft and its recorded coverage evidence. Ask prior-auth about unresolved authorizations, denials-appeals about denied claims, and revenue-intelligence about remittance underpayments. Use the dates in the source records. Report blockers, amounts, and next steps for review. Identify unavailable results. Do not create drafts or initiate outreach.",
   },
   {
     id: "wf-pa-triage",
@@ -1076,7 +1095,7 @@ export default function MedicalBillerView() {
     loadSkills(activeAgent);
   }, [activeAgent]);
 
-  async function ask(agent: SubAgent, question: string) {
+  async function ask(agent: SubAgent, question: string, expectedReports?: SubAgent[]) {
     const q = question.trim();
     if (!q || asking) return;
     setAsking(true);
@@ -1097,12 +1116,16 @@ export default function MedicalBillerView() {
         setAskResult({ ok: false, error: data.error || `HTTP ${r.status}` });
         return;
       }
+      const calls: AskResult["tools_called"] = data.tools_called ?? [];
       setAskResult({
         ok: true,
+        missingReports: expectedReports?.filter(id =>
+          !calls.some(call => call.name === "ask_agent" && call.ok && call.delegated_to === id)
+        ).map(id => SUB_AGENTS.find(agent => agent.id === id)?.label ?? id),
         answer:
           data.answer ||
           "(agent returned no text — check the Action Center for any drafts)",
-        tools_called: data.tools_called || [],
+        tools_called: calls,
         latency_ms: data.latency_ms || 0,
       });
       setAskInput("");
@@ -1118,9 +1141,53 @@ export default function MedicalBillerView() {
     ask(activeAgent, prompt);
   }
 
-  function runWorkflow(wf: Workflow) {
+  async function runWorkflow(wf: Workflow) {
     setActiveAgent(wf.agent);
-    ask(wf.agent, wf.prompt);
+    if (wf.agent !== "pre-submission" && wf.agent !== "eligibility-verification") {
+      return ask(wf.agent, wf.prompt, wf.expectedReports);
+    }
+    setAsking(true);
+    setAskResult(null);
+    const started = performance.now();
+    try {
+      const revisions = wf.agent === "pre-submission" ? ["original", "corrected"] : ["original"];
+      const reports = await Promise.allSettled(revisions.map(async revision => {
+        const response = await fetch(`/api/${wf.agent}/review`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ case_id: "DEMO-DEN-03", revision }),
+        });
+        if (!response.ok) throw new Error(`Review failed (HTTP ${response.status})`);
+        const report = await response.json();
+        const findings = report.checks.map((check: {
+          field: string; observed: string; evidence: string[]; status: string;
+          requirement?: string; expected?: string; next_step: string | null;
+        }) => [
+          `${check.field} — ${check.status === "passed" ? "Passed" : "Needs review"}`,
+          check.requirement, `Observed: ${check.observed}`, check.expected && `Expected: ${check.expected}`,
+          `Evidence: ${check.evidence.join(", ")}`, check.next_step,
+        ].filter(Boolean).join("\n"));
+        return [`${report.claim_id} · ${revision} draft · ${report.status.replaceAll("_", " ")}`, ...findings].join("\n\n");
+      }));
+      const findings: string[] = [];
+      const reviewErrors: string[] = [];
+      reports.forEach((report, index) => {
+        if (report.status === "fulfilled") findings.push(report.value);
+        else {
+          const reason = report.reason instanceof Error ? report.reason.message : "Request failed";
+          reviewErrors.push(`${revisions[index]} draft review unavailable (${reason}). Run the review again to retry.`);
+        }
+      });
+      if (findings.length === 0) {
+        setAskResult({ ok: false, error: reviewErrors.join(" ") });
+      } else {
+        setAskResult({ ok: true, answer: findings.join("\n\n"), reviewErrors, tools_called: [], latency_ms: Math.round(performance.now() - started) });
+      }
+    } catch (err) {
+      setAskResult({ ok: false, error: (err as Error).message });
+    } finally {
+      setAsking(false);
+    }
   }
 
   const activeBlurb = SUB_AGENTS.find((a) => a.id === activeAgent)?.blurb ?? "";
@@ -1172,7 +1239,7 @@ export default function MedicalBillerView() {
       </div>
 
       {/* Sub-agent tabs */}
-      <div className="mb-3 flex items-center gap-1 border-b border-line-soft">
+      <div className="mb-3 flex flex-wrap items-center gap-1 border-b border-line-soft">
         {SUB_AGENTS.map((a) => {
           const active = a.id === activeAgent;
           return (
@@ -1191,6 +1258,7 @@ export default function MedicalBillerView() {
         })}
       </div>
       <p className="text-[12px] text-ink-3 mb-5">{activeBlurb}</p>
+      {activeAgent === "eligibility-verification" && <LiveEligibility />}
 
       {/* Cases + Knowledge base — only on the Denials & Appeals tab */}
       {activeAgent === "denials-appeals" && <CasesPanel />}
@@ -1205,7 +1273,9 @@ export default function MedicalBillerView() {
         <p className="text-[12px] text-ink-3 mb-3 leading-relaxed">
           Free-form request. Try{" "}
           <span className="font-mono text-ink-2">
-            {activeAgent === "denials-appeals"
+            {activeAgent === "pre-submission" || activeAgent === "eligibility-verification"
+              ? "Check the original draft for DEMO-DEN-03."
+              : activeAgent === "denials-appeals"
               ? `"Draft an appeal for DEMO-DEN-01 using the supplied sample policy."`
               : activeAgent === "prior-auth"
                 ? `"Which prior auths are stale (>14 days no response)?"`
@@ -1279,6 +1349,14 @@ export default function MedicalBillerView() {
                   </span>
                 )}
               </div>
+              {askResult.reviewErrors?.map(message => (
+                <p key={message} role="status" className="mb-2 text-[12.5px] text-coral-deep">{message}</p>
+              ))}
+              {Boolean(askResult.missingReports?.length) && (
+                <p role="status" className="mb-2 text-[12.5px] text-coral-deep">
+                  Incomplete briefing. Missing reports from {askResult.missingReports?.join(", ")}.
+                </p>
+              )}
               <div className="text-[12.5px] text-ink-1 whitespace-pre-wrap leading-relaxed">
                 {askResult.answer}
               </div>

@@ -16,6 +16,8 @@ export interface TelemetryEvent {
   model: string;
   tokens_in: number;
   tokens_out: number;
+  cache_creation_tokens?: number;
+  cache_read_tokens?: number;
   cost_usd: number;
   latency_ms: number;
   turns_in_loop: number;

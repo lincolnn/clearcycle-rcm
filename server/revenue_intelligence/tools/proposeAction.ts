@@ -23,7 +23,7 @@ export const definition: Tool = {
       inputs: {
         type: "object",
         description:
-          "For draft_underpayment_dispute: { remittance_id, payer, claim_id, patient_ref, cpt, service_date, contracted_amount, paid_amount }. The handler computes the disputed balance and renders the letter. For draft_document: { title, body }.",
+          "For draft_underpayment_dispute: { remittance_id }. The handler reads the claim and amounts from the remittance and renders the letter. For draft_document: { title, body }.",
       },
     },
     required: ["action_type", "reason", "inputs"],

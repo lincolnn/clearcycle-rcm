@@ -1,0 +1,8 @@
+{
+  "id": "DEMO-APPEAL-145", "claim": "APPEAL-CLAIM-145", "line": "1",
+  "payer": "Kite Sample Plan", "amountCents": 14500,
+  "received": "2026-12-02", "reasonCode": "CO-197",
+  "reason": "The fictional notice says an authorization could not be matched.",
+  "appealEvidence": "The sample authorization KITE-AUTH-145 covers the denied therapy visit and was included with the claim.",
+  "rule": { "citation": "Fictional Kite provider manual, section 4.2", "calendarDaysFromReceipt": 30 }
+}

@@ -15,7 +15,8 @@
     "setup-gmail": "tsx server/shared/gmail/setup.ts",
     "seed": "tsx scripts/seed-denial-cases.ts",
     "test": "tsx --test \"server/**/*.test.ts\"",
-    "eval": "tsx scripts/run-evals.ts"
+    "eval": "tsx scripts/run-evals.ts",
+    "test:e2e": "npm run build && node --test --test-concurrency=3 scripts/*.e2e.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.92.0",
@@ -34,7 +35,9 @@
     "react-dom": "^19.2.4",
     "socket.io": "^4.8.3",
     "socket.io-client": "^4.8.3",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.15",
+    "twilio": "^5.13.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
@@ -48,9 +51,15 @@
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.4.0",
+    "playwright-core": "1.61.1",
     "tailwindcss": "^4.2.2",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.57.0",
     "vite": "^8.0.1"
+  },
+  "overrides": {
+    "engine.io-client": {
+      "ws": "8.23.1"
+    }
   }
 }

@@ -22,13 +22,13 @@ function listEventFiles(): string[] {
     .reverse(); // newest first
 }
 
-export function loadEvents(filter: EventFilter = {}): TelemetryEvent[] {
+export function* eventsInWindow(filter: Omit<EventFilter, "limit">): Generator<TelemetryEvent> {
   const files = listEventFiles();
-  const limit = filter.limit ?? 200;
   const since = filter.since_ts ?? 0;
-  const out: TelemetryEvent[] = [];
+  const firstDay = since > 0 ? new Date(since).toISOString().slice(0, 10) : "";
 
   for (const file of files) {
+    if (file.slice(0, 10) < firstDay) break;
     const path = join(EVENTS_DIR, file);
     let lines: string[];
     try {
@@ -45,12 +45,19 @@ export function loadEvents(filter: EventFilter = {}): TelemetryEvent[] {
         if (filter.agent_id && ev.agent_id !== filter.agent_id) continue;
         if (filter.source && ev.source !== filter.source) continue;
         if (new Date(ev.ts).getTime() < since) continue;
-        out.push(ev);
-        if (out.length >= limit) return out;
+        yield ev;
       } catch {
         // skip malformed
       }
     }
+  }
+}
+
+export function loadEvents(filter: EventFilter = {}): TelemetryEvent[] {
+  const out: TelemetryEvent[] = [];
+  for (const event of eventsInWindow(filter)) {
+    out.push(event);
+    if (out.length >= (filter.limit ?? 200)) break;
   }
   return out;
 }
@@ -69,7 +76,7 @@ export function summarize(
   window_hours: number
 ): TelemetrySummary {
   const since = Date.now() - window_hours * 3_600_000;
-  const events = loadEvents({ agent_id, since_ts: since, limit: 10_000 });
+  const events = Array.from(eventsInWindow({ agent_id, since_ts: since }));
 
   const latencies = events.map((e) => e.latency_ms).sort((a, b) => a - b);
   const ratings = events

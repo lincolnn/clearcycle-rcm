@@ -18,8 +18,11 @@ import {
 test("founder can call every agent", () => {
   for (const target of [
     "medical-biller",
+    "payment-reconciliation",
+    "pre-submission",
     "prior-auth",
     "denials-appeals",
+    "eligibility-verification",
     "revenue-intelligence",
   ]) {
     assert.ok(isAuthorized(target, "founder"), `founder should reach ${target}`);
@@ -60,6 +63,9 @@ test("allowedTargetsFor: medical-biller can reach its sub-agents", () => {
   const targets = allowedTargetsFor("agent:medical-biller").sort();
   assert.deepEqual(targets, [
     "denials-appeals",
+    "eligibility-verification",
+    "payment-reconciliation",
+    "pre-submission",
     "prior-auth",
     "revenue-intelligence",
   ]);
@@ -69,7 +75,10 @@ test("allowedTargetsFor: founder can reach every agent", () => {
   const targets = allowedTargetsFor("founder").sort();
   assert.deepEqual(targets, [
     "denials-appeals",
+    "eligibility-verification",
     "medical-biller",
+    "payment-reconciliation",
+    "pre-submission",
     "prior-auth",
     "revenue-intelligence",
   ]);

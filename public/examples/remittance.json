@@ -1,0 +1,31 @@
+{
+  "lines": [
+    {
+      "kind": "adjudication",
+      "payer": "Kite Sample Plan",
+      "claimId": "DEMO-CLAIM-01",
+      "lineId": "1",
+      "trace": "ERA-100",
+      "allowedCents": 10000,
+      "paidCents": 7500,
+      "patientCents": 2500,
+      "otherReductionCents": 0,
+      "contractRef": "DEMO-FEE-100",
+      "adjustmentEvidence": "Copay assigned on ERA"
+    },
+    {
+      "kind": "adjudication",
+      "payer": "Kite Sample Plan",
+      "claimId": "DEMO-CLAIM-02",
+      "lineId": "1",
+      "trace": "ERA-100",
+      "allowedCents": 10000,
+      "paidCents": 7500,
+      "patientCents": 0,
+      "otherReductionCents": 0,
+      "contractRef": "DEMO-FEE-100",
+      "adjustmentEvidence": "No reductions or patient responsibility on ERA",
+      "priorAuthId": "DEMO-AUTH-02"
+    }
+  ]
+}

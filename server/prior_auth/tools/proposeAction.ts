@@ -27,7 +27,7 @@ export const definition: Tool = {
       inputs: {
         type: "object",
         description:
-          "Inputs specific to the action type (recipient, subject, body/markdown, patient_ref, prior_auth_id, etc.).",
+          "Include prior_auth_id. For email use to, subject and body. Use a known recipient; if contact details are missing, propose a draft_document for review. For calls use title, attendees, duration (minutes), proposed_slots (timestamps with time zone), and description.",
       },
     },
     required: ["action_type", "reason", "inputs"],

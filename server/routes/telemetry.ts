@@ -7,6 +7,8 @@ const router = Router();
 // List known agent ids. Kept in sync with AGENT_REGISTRY by convention.
 const KNOWN_AGENTS = [
   "medical-biller",
+  "pre-submission",
+  "eligibility-verification",
   "prior-auth",
   "denials-appeals",
   "revenue-intelligence",

@@ -1,6 +1,7 @@
 import type { Server as SocketIOServer } from "socket.io";
 import { logEvent } from "./actionLog.ts";
 import { emitAction } from "./bus.ts";
+import { loadPendingActions, savePendingActions } from "./pendingStore.ts";
 
 export interface Action {
   action_id: string;
@@ -31,6 +32,93 @@ export interface Action {
 const pendingActions = new Map<string, Action>();
 const expiryTimers = new Map<string, ReturnType<typeof setTimeout>>();
 const MAX_CONFIRMATION_ATTEMPTS = 3;
+
+// How long a pending action waits for review before it expires. The old
+// fixed 5 minutes assumed a human watching the chat that produced the
+// draft; unattended (scheduled) runs need drafts to survive until someone
+// opens the Action Center. Override with ACTION_TTL_MINUTES.
+const DEFAULT_ACTION_TTL_MINUTES = 24 * 60;
+// setTimeout overflows above ~24.8 days; stay well under it.
+const MAX_ACTION_TTL_MINUTES = 20 * 24 * 60;
+
+export function actionTtlMs(): number {
+  const parsed = Number(process.env.ACTION_TTL_MINUTES);
+  const minutes =
+    Number.isFinite(parsed) && parsed >= 1 ? parsed : DEFAULT_ACTION_TTL_MINUTES;
+  return Math.min(minutes, MAX_ACTION_TTL_MINUTES) * 60_000;
+}
+
+function persist(): void {
+  try {
+    savePendingActions(Array.from(pendingActions.values()));
+  } catch (err) {
+    // Durability is best-effort: a full disk must not break approvals.
+    console.warn(`[actions] failed to persist pending actions: ${(err as Error).message}`);
+  }
+}
+
+/** Expire `action` when its `expires_at` passes. */
+function armExpiry(action: Action, io: SocketIOServer): void {
+  const delay = Math.max(0, new Date(action.expires_at).getTime() - Date.now());
+  const timer = setTimeout(() => {
+    const a = pendingActions.get(action.action_id);
+    if (a && a.status === "pending") {
+      a.status = "expired";
+      logEvent(action.action_id, "expired");
+      io.emit("action:expired", { action_id: action.action_id });
+      emitAction("expired", { action_id: action.action_id });
+      cleanup(action.action_id);
+
+      // Resolve waiting caller as rejected
+      const waiter = waitingCallers.get(action.action_id);
+      if (waiter) {
+        waiter.resolve(false);
+        waitingCallers.delete(action.action_id);
+      }
+    }
+  }, delay);
+  // Don't let a long review window keep a script or test process alive.
+  timer.unref();
+  expiryTimers.set(action.action_id, timer);
+}
+
+/**
+ * Reload actions that were pending when the server last stopped.
+ *
+ * Call once at startup. Already-expired items are dropped. Workflow
+ * actions are dropped too: their post-approval runner lives in a closure
+ * that did not survive the restart, so approving one would do nothing —
+ * better to expire it visibly and let the agent re-propose.
+ */
+export function restorePendingActions(io: SocketIOServer): number {
+  let restored = 0;
+  for (const action of loadPendingActions()) {
+    if (pendingActions.has(action.action_id) || action.status !== "pending") continue;
+    const expired = new Date(action.expires_at).getTime() <= Date.now();
+    if (expired || action.category === "workflow") {
+      logEvent(action.action_id, "expired", {
+        reason: expired ? "expired while server was down" : "workflow cannot resume after restart",
+      });
+      continue;
+    }
+    pendingActions.set(action.action_id, action);
+    confirmationAttempts.set(action.action_id, 0);
+    armExpiry(action, io);
+    logEvent(action.action_id, "restored");
+    restored++;
+  }
+  persist();
+  return restored;
+}
+
+/** Test-only: forget in-memory state, as a process restart would. */
+export function _resetForTests(): void {
+  for (const timer of expiryTimers.values()) clearTimeout(timer);
+  expiryTimers.clear();
+  pendingActions.clear();
+  confirmationAttempts.clear();
+  waitingCallers.clear();
+}
 const confirmationAttempts = new Map<string, number>();
 
 // Resolve/reject callbacks for waiting callers
@@ -63,10 +151,11 @@ export function requestConfirmation(
 
   // Set pending state
   action.status = "pending";
-  action.expires_at = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+  action.expires_at = new Date(Date.now() + actionTtlMs()).toISOString();
 
   pendingActions.set(action.action_id, action);
   confirmationAttempts.set(action.action_id, 0);
+  persist();
   logEvent(action.action_id, "created", { type: action.action_type });
 
   // Emit to all dashboard clients
@@ -74,25 +163,7 @@ export function requestConfirmation(
   // Server-side bus: outbound channel notifiers subscribe here.
   emitAction("pending", { action });
 
-  // Start 5-minute expiry timer
-  const timer = setTimeout(() => {
-    const a = pendingActions.get(action.action_id);
-    if (a && a.status === "pending") {
-      a.status = "expired";
-      logEvent(action.action_id, "expired");
-      io.emit("action:expired", { action_id: action.action_id });
-      emitAction("expired", { action_id: action.action_id });
-      cleanup(action.action_id);
-
-      // Resolve waiting caller as rejected
-      const waiter = waitingCallers.get(action.action_id);
-      if (waiter) {
-        waiter.resolve(false);
-        waitingCallers.delete(action.action_id);
-      }
-    }
-  }, 5 * 60 * 1000);
-  expiryTimers.set(action.action_id, timer);
+  armExpiry(action, io);
 
   return new Promise((resolve) => {
     waitingCallers.set(action.action_id, { resolve });
@@ -259,4 +330,5 @@ function cleanup(actionId: string) {
   }
   confirmationAttempts.delete(actionId);
   pendingActions.delete(actionId);
+  persist();
 }

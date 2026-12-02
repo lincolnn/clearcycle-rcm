@@ -20,6 +20,7 @@ const WINDOWS = [
 ];
 
 function fmtUsd(n: number) {
+  if (n > 0 && n < 0.0001) return `$${n.toFixed(6)}`;
   if (n < 0.01) return `$${n.toFixed(4)}`;
   return `$${n.toFixed(2)}`;
 }
@@ -58,7 +59,7 @@ function EventRow({ ev, onClick }: { ev: TelemetryEvent; onClick: () => void }) 
         {ev.latency_ms}ms
       </td>
       <td className="px-3 py-2 text-[11.5px] font-mono text-ink-2 text-right">
-        {fmtCount(ev.tokens_in + ev.tokens_out)}
+        {fmtCount(ev.tokens_in + ev.tokens_out + (ev.cache_creation_tokens ?? 0) + (ev.cache_read_tokens ?? 0))}
       </td>
       <td className="px-3 py-2 text-[11.5px] font-mono text-ink-2 text-right">
         {fmtUsd(ev.cost_usd)}
@@ -124,6 +125,7 @@ function EventDetail({
             { l: "Latency", v: `${ev.latency_ms}ms` },
             { l: "Cost", v: fmtUsd(ev.cost_usd) },
             { l: "Tokens", v: `${ev.tokens_in} in / ${ev.tokens_out} out` },
+            { l: "Cache tokens", v: `${ev.cache_creation_tokens ?? 0} written / ${ev.cache_read_tokens ?? 0} read` },
             { l: "Loop", v: `${ev.turns_in_loop} model calls` },
           ].map((k) => (
             <div
@@ -281,8 +283,7 @@ export default function TelemetryView() {
       {/* Per-agent cards */}
       {activeSummaries.length === 0 ? (
         <div className="rounded-2xl border border-line-soft bg-white p-10 text-center text-sm text-ink-2 mb-6">
-          No telemetry in the selected window. Chat with Jennie or the CFO to
-          start seeing events here.
+          No agent runs in the selected window.
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3 mb-6">
@@ -469,7 +470,7 @@ function AgentCard({
       {budgetBar !== null && budget?.budget_usd && (
         <div className="mb-1">
           <div className="flex justify-between text-[10px] text-ink-3 mb-1">
-            <span>budget</span>
+            <span>Daily budget (UTC){budget.exhausted ? " · Exhausted" : ""}</span>
             <span className="font-mono">
               {fmtUsd(budget.spent_usd)} / {fmtUsd(budget.budget_usd)}
             </span>

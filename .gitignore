@@ -62,3 +62,16 @@ server/shared/memory/USER.md
 *.sln
 *.sw?
 .gstack/
+
+
+server/payment_reconciliation/state/
+
+server/clinic/state/
+
+server/shared/actions/state/
+server/scheduler/state/
+*.sqlite*
+*.db-journal
+*.pem
+*.p12
+*.key

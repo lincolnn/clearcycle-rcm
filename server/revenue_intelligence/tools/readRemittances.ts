@@ -9,7 +9,7 @@ const FIXTURE_PATH = join(__dirname, "..", "fixtures", "remittances.json");
 
 // Tolerance below which a contracted-vs-paid gap is treated as rounding,
 // not a real underpayment.
-const UNDERPAY_TOLERANCE_USD = 1;
+const UNDERPAY_TOLERANCE_CENTS = 100;
 
 export interface RemittanceLine {
   id: string;
@@ -35,8 +35,8 @@ export interface EnrichedLine extends RemittanceLine {
 }
 
 export function enrich(line: RemittanceLine): EnrichedLine {
-  const gap = line.contracted_amount - line.paid_amount;
-  const underpaid_amount = gap > UNDERPAY_TOLERANCE_USD ? Math.round(gap * 100) / 100 : 0;
+  const gapCents = Math.round(line.contracted_amount * 100) - Math.round(line.paid_amount * 100);
+  const underpaid_amount = gapCents > UNDERPAY_TOLERANCE_CENTS ? gapCents / 100 : 0;
   const underpaid_pct =
     line.contracted_amount > 0
       ? Math.round((underpaid_amount / line.contracted_amount) * 1000) / 1000

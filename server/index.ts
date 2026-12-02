@@ -1,3 +1,7 @@
+import { clinicChannels } from "./routes/clinic-channels.ts";
+import { clinicRoutes } from "./routes/clinic.ts";
+import { payments, Conflict } from "./payment_reconciliation/agent.ts";
+import { paymentReconciliationRoutes } from "./routes/payment-reconciliation.ts";
 import dotenv from "dotenv";
 import { fileURLToPath } from "url";
 import { dirname, resolve, join } from "path";
@@ -17,12 +21,15 @@ import rateLimit from "express-rate-limit";
 import { createServer } from "http";
 import { Server as SocketIOServer } from "socket.io";
 import medicalBillerRoutes, { initMedicalBiller } from "./routes/medical-biller.ts";
+import { reviewers } from "./billing_verification/review.ts";
+import { reviewerRoutes } from "./routes/billing-verification.ts";
 import priorAuthRoutes, { initPriorAuth } from "./routes/prior-auth.ts";
 import denialsAppealsRoutes, { initDenialsAppeals } from "./routes/denials-appeals.ts";
 import revenueIntelligenceRoutes, {
   initRevenueIntelligence,
 } from "./routes/revenue-intelligence.ts";
-import { approveAction, rejectAction, getPendingActions } from "./shared/actions/confirmationGate.ts";
+import schedulerRoutes, { initScheduler } from "./routes/scheduler.ts";
+import { restorePendingActions, approveAction, rejectAction, getPendingActions } from "./shared/actions/confirmationGate.ts";
 import telemetryRoutes from "./routes/telemetry.ts";
 import canonRoutes from "./routes/canon.ts";
 import skillsRoutes from "./routes/skills.ts";
@@ -53,6 +60,8 @@ function trustedRequest(req: IncomingMessage) {
   const host = req.headers.host ?? "";
   if (!AUTH_ENABLED && !localAuthorities.includes(host)) return false;
   const origin = req.headers.origin;
+  const patientOrigin = process.env.CLINIC_PUBLIC_ORIGIN;
+  if (AUTH_ENABLED && patientOrigin && req.url?.startsWith("/clinic-channel/") && origin === patientOrigin) return true;
   return origin === undefined || allowedOrigins.has(origin);
 }
 
@@ -88,6 +97,7 @@ app.use((req, res, next) => {
   next();
 });
 app.use(cors({ origin: [...allowedOrigins] }));
+app.use("/clinic-channel", clinicChannels);
 app.use((req, res, next) => {
   if (authenticated(req)) return next();
   res.set("WWW-Authenticate", 'Basic realm="RCM Agents Dashboard"').sendStatus(401);
@@ -111,7 +121,7 @@ const askRateLimiter = rateLimit({
     error: `rate limit exceeded — max ${ASK_RATE_LIMIT_PER_MIN} agent requests per minute per IP. Bump AGENT_RATE_LIMIT_PER_MIN if you need more headroom.`,
   },
 });
-app.post(/^\/api\/[^/]+\/(ask|chat)\/?$/i, askRateLimiter);
+app.post([/^\/api\/[^/]+\/(ask|chat)\/?$/i, "/api/eligibility-verification/live"], askRateLimiter);
 
 const globalJson = express.json();
 app.use((req, res, next) => {
@@ -138,6 +148,8 @@ app.post(/^\/api\/[^/]+\/ask\/?$/i, (req, res, next) => {
 initMedicalBiller(io);
 app.use("/api/medical-biller", medicalBillerRoutes);
 
+for (const id of reviewers) app.use(`/api/${id}`, reviewerRoutes(id));
+
 // Prior Auth Specialist — sub-agent of medical-biller
 initPriorAuth(io);
 app.use("/api/prior-auth", priorAuthRoutes);
@@ -150,6 +162,13 @@ app.use("/api/denials-appeals", denialsAppealsRoutes);
 initRevenueIntelligence(io);
 app.use("/api/revenue-intelligence", revenueIntelligenceRoutes);
 
+function allPendingActions() {
+  return [...getPendingActions(), ...payments().pending()];
+}
+app.use("/api/clinic", clinicRoutes);
+app.use("/api/payment-reconciliation", paymentReconciliationRoutes(() =>
+  io.emit("actions:snapshot", { actions: allPendingActions() })));
+
 // Telemetry — read-only introspection across all agents
 app.use("/api/telemetry", telemetryRoutes);
 
@@ -161,15 +180,27 @@ app.use("/api/skills", skillsRoutes);
 
 // Founder review endpoints used by the dashboard. The transport guard above
 // authenticates every read and decision before it reaches the action store.
-app.get("/api/cfo/actions/pending", (_req, res) => res.json({ actions: getPendingActions() }));
+app.use("/api/scheduler", schedulerRoutes);
+restorePendingActions(io);
+app.get("/api/cfo/actions/pending", (_req, res) => res.json({ actions: allPendingActions() }));
 app.post("/api/cfo/action/approve", (req, res) => {
   const { action_id, confirmation_phrase } = req.body ?? {};
+  if (typeof action_id === "string" && action_id.startsWith("recon:")) {
+    const claim = payments().decide(action_id, true);
+    io.emit("action:completed", { action_id, result: { action_type: "payment_dispute", summary: "Approved dispute for " + claim.claimId } });
+    return res.json({ success: true });
+  }
   const result = approveAction(action_id, confirmation_phrase, io);
   res.status(result.success ? 200 : 400).json(result);
 });
 app.post("/api/cfo/action/reject", (req, res) => {
   const { action_id, reason } = req.body ?? {};
   if (reason !== undefined && typeof reason !== "string") return res.sendStatus(400);
+  if (typeof action_id === "string" && action_id.startsWith("recon:")) {
+    payments().decide(action_id, false, reason);
+    io.emit("action:rejected", { action_id, reason });
+    return res.json({ success: true });
+  }
   const result = rejectAction(action_id, reason);
   if (result.success) io.emit("action:rejected", { action_id, reason });
   res.status(result.success ? 200 : 400).json(result);
@@ -215,6 +246,8 @@ if (SERVE_STATIC) {
 // Socket.io connection handling
 io.on("connection", (socket) => {
   console.log(`Dashboard connected: ${socket.id}`);
+  // Seed this connection before subsequent action events on the same transport.
+  socket.emit("actions:snapshot", { actions: allPendingActions() });
 
   socket.on("disconnect", () => {
     console.log(`Dashboard disconnected: ${socket.id}`);
@@ -223,11 +256,13 @@ io.on("connection", (socket) => {
 
 app.use((err: { status?: number }, _req: Request, res: Response, next: NextFunction) => {
   if (res.headersSent) return next(err);
+  if (err instanceof Conflict) return res.status(409).json({ success: false, error: err.message });
   const status = err.status && err.status >= 400 && err.status < 500 ? err.status : 500;
   res.status(status).json({ error: status === 500 ? "Internal server error" : "Request rejected" });
 });
 
 httpServer.listen(Number(PORT), LISTEN_HOST, () => {
+  initScheduler(io);
   console.log(`Backend server running on http://${LISTEN_HOST}:${(httpServer.address() as import("net").AddressInfo).port}`);
   console.log(`Socket.io enabled for ${DASHBOARD_ORIGIN}`);
   if (!AUTH_ENABLED) {

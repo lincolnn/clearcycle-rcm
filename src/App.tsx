@@ -1,3 +1,4 @@
+import ClinicView from "./components/ClinicView";
 import { useState } from "react";
 import Sidebar from "./components/Sidebar";
 import MedicalBillerView from "./components/MedicalBillerView";
@@ -6,7 +7,9 @@ import TelemetryView from "./components/TelemetryView";
 import CanonView from "./components/CanonView";
 import SkillsView from "./components/SkillsView";
 
-type ActiveView = "revenue-cycle" | "telemetry" | "canon" | "skills";
+import ClaimWorklist from "./components/ClaimWorklist";
+
+type ActiveView = "clinic" | "worklist" | "revenue-cycle" | "telemetry" | "canon" | "skills";
 
 export default function App() {
   const [actionCenterOpen, setActionCenterOpen] = useState(false);
@@ -16,6 +19,12 @@ export default function App() {
     switch (label) {
       case "Revenue Cycle":
         setActiveView("revenue-cycle");
+        break;
+      case "Practice Schedule":
+        setActiveView("clinic");
+        break;
+      case "Claim Worklist":
+        setActiveView("worklist");
         break;
       case "Action Center":
         setActionCenterOpen(true);
@@ -33,7 +42,7 @@ export default function App() {
   }
 
   const sidebarActiveItem =
-    activeView === "telemetry"
+    activeView === "clinic" ? "Practice Schedule" : activeView === "worklist" ? "Claim Worklist" : activeView === "telemetry"
       ? "Telemetry"
       : activeView === "canon"
         ? "Canon"
@@ -46,7 +55,9 @@ export default function App() {
       <Sidebar activeItem={sidebarActiveItem} onItemClick={handleSidebarClick} />
 
       <main className="flex-1 overflow-y-auto">
-        {activeView === "telemetry" ? (
+        {activeView === "clinic" ? <ClinicView /> : activeView === "worklist" ? (
+          <ClaimWorklist reviewing={actionCenterOpen} openReview={() => setActionCenterOpen(true)} />
+        ) : activeView === "telemetry" ? (
           <TelemetryView />
         ) : activeView === "canon" ? (
           <CanonView />
