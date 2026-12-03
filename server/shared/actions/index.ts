@@ -122,8 +122,8 @@ export const ACTION_REGISTRY: Record<string, ActionRegistryEntry> = {
     handler: async (inputs) => {
       const payer = (inputs.payer as string) || "Juniper Sample Plan";
       return {
-        content: `# Denial Appeal Workflow — ${payer}\n\n1. Pull denied claims\n2. Group by denial reason\n3. Draft appeal letters per group\n4. **PAUSE** — Review drafts\n5. Send/export appeals\n6. Create DOS tracking entries\n7. Schedule 30-day follow-up`,
-        metadata: { steps: 7, payer },
+        content: `# Denial Appeal Workflow — ${payer}\n\n1. Pull denied claims\n2. Group by denial reason\n3. Draft appeal letters per group\n4. Return drafts for biller review`,
+        metadata: { steps: 4, payer },
       };
     },
   },

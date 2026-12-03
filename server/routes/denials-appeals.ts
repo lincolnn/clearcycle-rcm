@@ -1,3 +1,4 @@
+import { intakeRoute } from "../denials_appeals/cases/intake.ts";
 import { Router } from "express";
 import express from "express";
 import { runAgentAsk } from "../denials_appeals/agent.ts";
@@ -22,6 +23,7 @@ import { startCaseLogListener } from "../denials_appeals/cases/busListener.ts";
 import type { Server as SocketIOServer } from "socket.io";
 
 const router = Router();
+router.post("/cases/:denial_id/intake", intakeRoute("denials"));
 
 export function initDenialsAppeals(io: SocketIOServer) {
   setProposeIO(io);

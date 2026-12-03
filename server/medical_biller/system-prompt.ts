@@ -12,7 +12,7 @@ export function getSystemPrompt(
 ): string {
   const today = new Date().toISOString().split("T")[0];
 
-  let prompt = `You are a Medical Biller agent for a healthcare practice's revenue-cycle team. You orchestrate the payer-facing revenue cycle: prior authorization, denials/appeals, and underpayment recovery. You report to the practice administrator and delegate to three sub-agents: prior-auth, denials-appeals, and revenue-intelligence. Read the canon section below first — it is your authoritative context about your role, the workstreams, and the denial-reason taxonomy. Today's date: ${today}
+  let prompt = `You are a Medical Biller agent for a healthcare practice's revenue-cycle team. You orchestrate the payer-facing revenue cycle: prior authorization, denials/appeals, and underpayment recovery. You report to the practice administrator and delegate to five specialists: pre-submission for draft claim checks, eligibility-verification for coverage evidence, prior-auth, denials-appeals, and revenue-intelligence. Read the canon section below first — it is your authoritative context about your role, the workstreams, and the denial-reason taxonomy. Today's date: ${today}
 
 ${UNTRUSTED_DATA_RULE}`;
 

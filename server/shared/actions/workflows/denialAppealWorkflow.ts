@@ -26,7 +26,6 @@ export async function runDenialAppealWorkflow(
   io: SocketIOServer
 ) {
   const payer = inputs.payer || "Juniper Sample Plan";
-  const autoSend = inputs.auto_send ?? false;
 
   try {
     // Step 1: Pull denied claims
@@ -58,70 +57,13 @@ export async function runDenialAppealWorkflow(
     }
     emitStep(io, actionId, 3, "completed", `Drafted ${letters.length} appeal letters`);
 
-    // Step 4: PAUSE — user reviews drafts
-    emitStep(
-      io,
-      actionId,
-      4,
-      "paused",
-      "Appeal letters ready for review. Check the Action Center to review drafts."
-    );
-    // In production, this would await user confirmation to continue
-    // For MVP, we auto-continue after a brief pause
-    await new Promise((r) => setTimeout(r, 1000));
-    emitStep(io, actionId, 4, "completed", "Drafts reviewed — continuing workflow");
-
-    // Step 5: Slack alert to #billing-ops
-    emitStep(io, actionId, 5, "running", "Sending Slack alert to #billing-ops...");
-    const totalValue = (denials.value as number) || 0;
-    const claimCount = (denials.count as number) || 0;
-    // In production: would call slack_send_message MCP tool
-    emitStep(
-      io,
-      actionId,
-      5,
-      "completed",
-      `Slack alert sent: ${claimCount} denied claims ($${totalValue.toLocaleString()}) — appeal letters drafted`
-    );
-
-    // Step 6: Send emails or export PDFs
-    emitStep(io, actionId, 6, "running", autoSend ? "Sending appeal emails..." : "Exporting appeal PDFs...");
-    if (autoSend) {
-      // In production: would call gmail_create_draft + gmail_send_draft MCP tools
-      emitStep(io, actionId, 6, "completed", `${letters.length} appeal emails sent`);
-    } else {
-      emitStep(io, actionId, 6, "completed", `${letters.length} appeal PDFs exported to /exports/`);
-    }
-
-    // Step 7: Create DOS tracking entries
-    emitStep(io, actionId, 7, "running", "Creating DOS tracking entries...");
-    emitStep(
-      io,
-      actionId,
-      7,
-      "completed",
-      `${letters.length} appeal tracking entries created`
-    );
-
-    // Step 8: Schedule 30-day follow-up reminder
-    emitStep(io, actionId, 8, "running", "Scheduling 30-day follow-up reminder...");
-    const followUpDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .split("T")[0];
-    // In production: would call gcal_create_event MCP tool
-    emitStep(
-      io,
-      actionId,
-      8,
-      "completed",
-      `Follow-up reminder scheduled for ${followUpDate}`
-    );
-
+    emitStep(io, actionId, 4, "paused", "Drafts prepared for biller review.");
     return {
       success: true,
+      status: "awaiting_review",
       letters_drafted: letters.length,
-      total_denied_value: totalValue,
-      follow_up_date: followUpDate,
+      letters,
+      total_denied_value: denials.value ?? 0,
     };
   } catch (err) {
     const failStep = 0; // Unknown step

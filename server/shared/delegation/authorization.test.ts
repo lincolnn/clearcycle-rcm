@@ -60,6 +60,8 @@ test("allowedTargetsFor: medical-biller can reach its sub-agents", () => {
   const targets = allowedTargetsFor("agent:medical-biller").sort();
   assert.deepEqual(targets, [
     "denials-appeals",
+    "eligibility-verification",
+    "pre-submission",
     "prior-auth",
     "revenue-intelligence",
   ]);
@@ -69,7 +71,9 @@ test("allowedTargetsFor: founder can reach every agent", () => {
   const targets = allowedTargetsFor("founder").sort();
   assert.deepEqual(targets, [
     "denials-appeals",
+    "eligibility-verification",
     "medical-biller",
+    "pre-submission",
     "prior-auth",
     "revenue-intelligence",
   ]);

@@ -1,3 +1,5 @@
+import { reviewers } from "./billing_verification/review.ts";
+import { reviewerRoutes } from "./routes/billing-verification.ts";
 import dotenv from "dotenv";
 import { fileURLToPath } from "url";
 import { dirname, resolve, join } from "path";
@@ -135,6 +137,7 @@ app.post(/^\/api\/[^/]+\/ask\/?$/i, (req, res, next) => {
 });
 
 // Medical Biller — orchestrator over prior-auth + denials-appeals sub-agents
+for (const id of reviewers) app.use(`/api/${id}`, reviewerRoutes(id));
 initMedicalBiller(io);
 app.use("/api/medical-biller", medicalBillerRoutes);
 

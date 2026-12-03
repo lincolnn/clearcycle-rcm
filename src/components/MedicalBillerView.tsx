@@ -41,6 +41,8 @@ interface AskError {
 }
 
 type SubAgent =
+  | "pre-submission"
+  | "eligibility-verification"
   | "medical-biller"
   | "prior-auth"
   | "denials-appeals"
@@ -56,8 +58,10 @@ const SUB_AGENTS: SubAgentTab[] = [
   {
     id: "medical-biller",
     label: "Medical Biller",
-    blurb: "Orchestrator. Pulls from prior-auth, denials, and underpayments.",
+    blurb: "Coordinates five billing specialists.",
   },
+  { id: "pre-submission", label: "Pre-submission", blurb: "Check a draft against the encounter record." },
+  { id: "eligibility-verification", label: "Eligibility", blurb: "Check the coverage response against the visit." },
   {
     id: "prior-auth",
     label: "Prior Auth",
@@ -89,8 +93,8 @@ const WORKFLOWS: Workflow[] = [
     agent: "medical-biller",
     title: "Full revenue-cycle status",
     description:
-      "Biller pulls a status read from both sub-agents and synthesizes a one-screen briefing.",
-    prompt: "Give me a full revenue-cycle status — prior auth + denials this week.",
+      "Review claim readiness, coverage, authorizations, denials and underpayments.",
+    prompt: "Ask all five specialists for a read-only briefing. Use DEMO-DEN-03 for claim readiness and eligibility. Identify missing evidence and decisions for review.",
   },
   {
     id: "wf-pa-triage",
@@ -497,6 +501,9 @@ function CasesPanel() {
                                 <div className="flex-1 min-w-0">
                                   <div className="text-ink-1 leading-relaxed">
                                     {ev.summary}
+                                    {ev.type === "review_draft" && typeof ev.metadata?.draft === "string" && (
+                                      <p className="mt-2 whitespace-pre-wrap">{ev.metadata.draft}</p>
+                                    )}
                                   </div>
                                   <div className="text-[10.5px] text-ink-3 mt-0.5 flex items-center gap-2 flex-wrap">
                                     <span>{fmtTime(ev.ts)}</span>
@@ -1132,8 +1139,7 @@ export default function MedicalBillerView() {
           Medical Biller — Skills & Workflows
         </h1>
         <p className="text-[13px] text-ink-3 leading-relaxed max-w-[640px]">
-          Run prior-auth and denials/appeals workflows. Drafts and proposals
-          land in the Action Center for your approval — nothing auto-sends.
+          Select a specialist to review billing evidence. Open Denials &amp; Appeals to track cases and review their drafts.
         </p>
       </header>
 

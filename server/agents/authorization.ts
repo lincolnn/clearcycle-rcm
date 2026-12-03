@@ -28,6 +28,8 @@ const POLICIES: Record<string, AuthPolicy> = {
     ],
   },
 
+  "pre-submission": { allowed_callers: ["founder", "agent:medical-biller", "eval"] },
+  "eligibility-verification": { allowed_callers: ["founder", "agent:medical-biller", "eval"] },
   "prior-auth": {
     allowed_callers: [
       "founder",

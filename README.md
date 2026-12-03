@@ -1,8 +1,9 @@
 # RCM Agents
 
-Open-source revenue-cycle management agents for healthcare practices. Three
-AI agents that draft (never auto-execute) the highest-friction parts of the
-revenue cycle:
+Open-source revenue-cycle management agents for healthcare practices. A Medical Biller coordinates five specialists across the revenue cycle.
+
+- **Pre-submission** checks a fictional claim against its encounter record.
+- **Eligibility Verification** checks that coverage evidence matches the member, payer, service and date.
 
 - **Prior Authorization** — triages the PA queue, flags stale submissions,
   identifies missing clinical documentation, proposes payer follow-ups.
@@ -12,7 +13,7 @@ revenue cycle:
 - **Revenue Intelligence** — detects payer underpayments (where the
   remittance paid less than the contracted/allowed amount), quantifies
   recoverable revenue per payer, and drafts dispute letters to recover it.
-- **Medical Biller** — an orchestrator that fans out to the three
+- **Medical Biller** — an orchestrator that delegates to five
   specialists for a unified revenue-cycle view.
 
 Every agent is **drafts-only and human-in-the-loop**: outputs land in an
@@ -49,6 +50,14 @@ page by page, drafting appeals that cite the right paragraph, surfacing stale
 auths before they age out — and hand a reviewed draft to a human for the
 judgment call.
 
+## Run a synthetic denial through review
+
+With the dashboard server running, run `node scripts/demo-denial-intake.mjs` and open **Medical Biller → Denials & Appeals** and expand the case in the case list. The script posts an invented denial notice, visit note and approved authorization. Run it again to replay the records. The case timeline shows who owns the next step, the deadline from the notice and the appeal text for human review.
+
+Send notices and visit records to `POST /api/denials-appeals/cases/:denial_id/intake`. Send authorization records to `POST /api/prior-auth/cases/:denial_id/intake`. The script contains complete example payloads. Keep the same case ID across handoffs and the same record ID when retrying an identical record. Changed contents under an existing record ID return HTTP 409.
+
+The automatic drafting path covers the fictional Juniper PT-04 continued-therapy case. CO-197 waits for matching authorization evidence and prepares a reconsideration draft. CO-16 goes back to billing for correction. Other policies or unsupported evidence go to a human. An approved authorization must match the member, payer, service and service date. The case timeline persists on the local dashboard server. A ready draft stops at biller review.
+
 ## Architecture
 
 ```
@@ -56,7 +65,8 @@ server/
   prior_auth/         Prior-auth agent: agent loop, skills, tools
   denials_appeals/    Denials/appeals agent + knowledge base + case log
   revenue_intelligence/  Underpayment detection + revenue analytics
-  medical_biller/     Orchestrator (delegates to the three above)
+  billing_verification/  Pre-submission and eligibility reviewers
+  medical_biller/     Orchestrator for the five specialists
   shared/
     actions/          Action Center: dispatcher, confirmation gate, drafts
     context/          Per-turn context assembly (canon + skills + memory)

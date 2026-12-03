@@ -33,7 +33,7 @@ export const AGENT_REGISTRY: Record<string, AgentRegistryEntry> = {
   "medical-biller": {
     id: "medical-biller",
     name: "Medical Biller",
-    role: "Revenue Cycle Orchestrator (delegates to prior-auth and denials-appeals)",
+    role: "Revenue Cycle Orchestrator (delegates to five billing specialists)",
     deployed: true,
     health_url: "http://localhost:3001/api/medical-biller/health",
     skills_dir: join(SERVER_ROOT, "medical_biller", "skills", "library"),
@@ -43,6 +43,16 @@ export const AGENT_REGISTRY: Record<string, AgentRegistryEntry> = {
       "Which prior auths are still outstanding?",
       "What revenue is tied up in denied claims pending appeal?",
     ],
+  },
+  "pre-submission": {
+    id: "pre-submission", name: "Pre-submission Claim Reviewer", role: "Check a draft against encounter and coverage records before submission.",
+    deployed: true, health_url: "http://localhost:3001/api/pre-submission/health",
+    sample_questions: ["Check a draft against encounter and coverage records before submission. Use DEMO-DEN-03."],
+  },
+  "eligibility-verification": {
+    id: "eligibility-verification", name: "Eligibility Verifier", role: "Verify eligibility evidence against the member, payer, service and date.",
+    deployed: true, health_url: "http://localhost:3001/api/eligibility-verification/health",
+    sample_questions: ["Verify eligibility evidence against the member, payer, service and date. Use DEMO-DEN-03."],
   },
   "prior-auth": {
     id: "prior-auth",

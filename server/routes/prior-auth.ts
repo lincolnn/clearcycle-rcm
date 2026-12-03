@@ -1,3 +1,4 @@
+import { intakeRoute } from "../denials_appeals/cases/intake.ts";
 import { Router } from "express";
 import { runAgentAsk } from "../prior_auth/agent.ts";
 import { loadSkills } from "../prior_auth/skills/index.ts";
@@ -6,6 +7,7 @@ import { setIO as setProposeIO } from "../prior_auth/tools/proposeAction.ts";
 import type { Server as SocketIOServer } from "socket.io";
 
 const router = Router();
+router.post("/cases/:denial_id/intake", intakeRoute("prior-auth"));
 
 export function initPriorAuth(io: SocketIOServer) {
   setProposeIO(io);

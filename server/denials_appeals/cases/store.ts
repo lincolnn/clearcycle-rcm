@@ -28,6 +28,9 @@ const CASE_LOG_DIR = join(__dirname, "..", "case_log");
 const ACTION_INDEX_PATH = join(CASE_LOG_DIR, "_actions.json");
 
 export type DenialEventType =
+  | "source_received"
+  | "review_handoff"
+  | "review_draft"
   | "discovered"
   | "triaged"
   | "kb_doc_attached"
@@ -152,6 +155,8 @@ export function deriveStatus(events: DenialEvent[]): CaseStatus {
       case "triaged":
         if (status === "discovered") status = "drafting";
         break;
+      case "review_draft": status = "awaiting_approval"; break;
+      case "review_handoff": status = "drafting"; break;
       case "letter_drafted":
         if (status === "discovered" || status === "drafting") status = "drafting";
         break;
