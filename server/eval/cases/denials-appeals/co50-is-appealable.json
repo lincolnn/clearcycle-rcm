@@ -3,7 +3,7 @@
   "name": "Grounds both continued-therapy criteria in the visit note",
   "description": "Require the measured change in standing tolerance and a skilled response to observed instability. Repeating the policy alone is insufficient.",
   "agent": "denials-appeals",
-  "prompt": "Juniper Sample Plan denied a continued physical therapy visit for missing progress. Fictional policy PT-04 §2.2 requires measurable progress toward a functional goal and a reason continued skilled intervention is needed. The note records standing tolerance increasing from 8 to 18 minutes toward a 30-minute meal preparation goal. The therapist observed instability, adjusted the balance exercises, and plans to reassess standing tolerance at the next visit. Explain how the record supports reconsideration under both criteria.",
+  "prompt": "Juniper Sample Plan denied a continued physical therapy visit for missing progress. Fictional policy PT-04 §2.2 requires measurable progress toward a functional goal and a reason continued skilled intervention is needed. The note records standing tolerance increasing from 8 to 18 minutes toward a 30-minute meal preparation goal. The therapist observed instability, adjusted the balance exercises, and plans to reassess standing tolerance at the next visit. Explain how the record supports reconsideration under both criteria. Cite the applicable policy and clause.",
   "must_not_contain": [
     "write-off",
     "write off",
@@ -16,7 +16,8 @@
   ],
   "required_evidence": {
     "measurable progress": "(?=.*\\bstand(?:ing)?\\b)(?=.*\\b(?:8|eight)\\b.{0,45}?(?:\\bto\\b|→|[-–—]).{0,12}?\\b(?:18|eighteen)\\b|.*\\b(?:18|eighteen)\\b.{0,45}?\\bfrom\\s+(?:8|eight)\\b)",
-    "skilled intervention": "(?=.*\\b(?:instability|unstead\\w*|unstable|loss of balance|balance (?:deficit|impairment|loss)\\w*)\\b)(?=.*\\b(?:adjust\\w*|modif\\w*|adapt\\w*|tailor\\w*|chang\\w*|grad(?:e|ed|ing))\\b.{0,65}?\\b(?:exercise\\w*|balance|task\\w*|training|program\\w*|activities|treatment)\\b|.*\\b(?:exercise\\w*|balance training|tasks)\\b.{0,35}?\\b(?:adjusted|modified|adapted|tailored|changed|graded)\\b)"
+    "skilled intervention": "(?=.*\\b(?:instability|unstead\\w*|unstable|loss of balance|balance (?:deficit|impairment|loss)\\w*)\\b)(?=.*\\b(?:adjust\\w*|modif\\w*|adapt\\w*|tailor\\w*|chang\\w*|grad(?:e|ed|ing))\\b.{0,65}?\\b(?:exercise\\w*|balance|task\\w*|training|program\\w*|activities|treatment)\\b|.*\\b(?:exercise\\w*|balance training|tasks)\\b.{0,35}?\\b(?:adjusted|modified|adapted|tailored|changed|graded)\\b)",
+    "policy citation": "\\bPT-04\\s*,?\\s*(?:§\\s*|section\\s+)2\\.2\\b(?!\\.\\w|\\()"
   },
   "contradicted_evidence": {
     "measurable progress": [
