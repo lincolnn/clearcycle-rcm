@@ -153,11 +153,17 @@ export function gradeCase(c: EvalCase, result: AskResult): CheckResult[] {
   }
 
   for (const [criterion, pattern] of Object.entries(c.required_evidence ?? {})) {
-    const matched = new RegExp(pattern, "is").test(result.answer ?? "");
+    const answer = result.answer ?? "";
+    const contradicted = c.contradicted_evidence?.[criterion]?.some(
+      contradiction => new RegExp(contradiction, "i").test(answer)
+    );
+    const matched = new RegExp(pattern, "is").test(answer);
+    const failure = contradicted ? `Answer contradicts the case record for ${criterion}` :
+      !matched ? `Missing evidence for ${criterion}` : undefined;
     checks.push({
       name: `evidence:${criterion}`,
-      status: matched ? "pass" : "fail",
-      detail: matched ? undefined : `Missing evidence for ${criterion}`,
+      status: failure ? "fail" : "pass",
+      detail: failure,
     });
   }
 

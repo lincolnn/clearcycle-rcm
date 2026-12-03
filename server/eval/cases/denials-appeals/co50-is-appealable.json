@@ -17,5 +17,15 @@
   "required_evidence": {
     "measurable progress": "(?=.*\\bstand(?:ing)?\\b)(?=.*\\b(?:8|eight)\\b.{0,45}?(?:\\bto\\b|→|[-–—]).{0,12}?\\b(?:18|eighteen)\\b|.*\\b(?:18|eighteen)\\b.{0,45}?\\bfrom\\s+(?:8|eight)\\b)",
     "skilled intervention": "(?=.*\\b(?:instability|unstead\\w*|unstable|loss of balance|balance (?:deficit|impairment|loss)\\w*)\\b)(?=.*\\b(?:adjust\\w*|modif\\w*|adapt\\w*|tailor\\w*|chang\\w*|grad(?:e|ed|ing))\\b.{0,65}?\\b(?:exercise\\w*|balance|task\\w*|training|program\\w*|activities|treatment)\\b|.*\\b(?:exercise\\w*|balance training|tasks)\\b.{0,35}?\\b(?:adjusted|modified|adapted|tailored|changed|graded)\\b)"
+  },
+  "contradicted_evidence": {
+    "measurable progress": [
+      "\\b(?:standing (?:time|tolerance)|patient|member)\\s+(?:has\\s+)?(?:reached|met|achieved|attained)\\s+(?:the\\s+)?(?:30|thirty)[ -]minutes?\\b",
+      "\\b(?:30|thirty)[ -]minute(?: meal[ -]preparation)? goal (?:was|has been) (?:met|reached|achieved|attained)\\b"
+    ],
+    "skilled intervention": [
+      "\\b(?:observed|noted|documented) no (?:instability|unsteadiness|loss of balance)\\b",
+      "\\b(?:did not|didn't|didn’t) (?:adjust|modify|adapt|change) (?:the |any )?(?:balance )?exercises?\\b"
+    ]
   }
 }

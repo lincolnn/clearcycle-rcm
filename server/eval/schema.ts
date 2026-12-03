@@ -34,6 +34,8 @@ export interface EvalCase {
   must_contain_any?: string[];
   /** Each named evidence pattern must match the answer (case-insensitive regular expressions). */
   required_evidence?: Record<string, string>;
+  /** Case-specific patterns that invalidate the named required evidence. */
+  contradicted_evidence?: Record<string, string[]>;
   /** Substrings that MUST NOT appear in the agent's answer. */
   must_not_contain?: string[];
   /** Tools the agent should call (any of these counts as a hit). */
